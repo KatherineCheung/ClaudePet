@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var barClickMonitor: Any?
     var barClosedAt = Date.distantPast
     var peekSide: String?
+    var claudeWatcher: ClaudeWatcher?
     var petColor = NSColor(srgbRed: 0.851, green: 0.467, blue: 0.341, alpha: 1)
     var lang = (Locale.preferredLanguages.first ?? "en").hasPrefix("zh") ? "zh" : "en"
     var peekFrom = NSRect.zero
@@ -559,6 +560,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             enterPeek()
         case "unpeek":
             leavePeek()
+        case "claudeWatch":
+            setClaudeWatch(on: body["on"] as? Bool ?? false)
+        case "axSettings":
+            _ = ClaudeWatcher.trusted(prompt: true)
+            if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(u) }
         case "openURL":
             if let s = body["url"] as? String, let u = URL(string: s), ["http", "https"].contains(u.scheme?.lowercased() ?? "") {
                 NSWorkspace.shared.open(u)
@@ -640,4 +646,21 @@ MainActor.assumeIsolated {
     let delegate = AppDelegate()
     app.delegate = delegate
     app.run()
+}
+
+// MARK: - 实验：感知 Claude App（聊天 / Cowork）
+
+extension AppDelegate {
+    func setClaudeWatch(on: Bool) {
+        guard on else { claudeWatcher?.stop(); claudeWatcher = nil; return }
+        if claudeWatcher == nil {
+            let w = ClaudeWatcher(dir: dataDir)
+            w.onChange = { [weak self] state, status, front in
+                self?.web.evaluateJavaScript("window.petClaudeApp && window.petClaudeApp('\(state)', '\(status)', \(front))")
+            }
+            claudeWatcher = w
+        }
+        _ = ClaudeWatcher.trusted(prompt: true)
+        claudeWatcher?.start()
+    }
 }

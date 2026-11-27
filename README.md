@@ -75,6 +75,14 @@ Download `ClaudePet.dmg` from Releases, drag it to Applications. The first launc
 - Claude Code 在干活 → 宠物转齿轮；等你批准操作 → 挥手 +「Claude Code 在等你批准一个操作（项目名）」；干了 20 秒以上做完 →「Claude Code 做完啦 ✅」
 - 不想要了：设置里关掉「感知 Claude Code 状态」，或者从 settings.json 删掉 `hooks` 里指向 `cc-hook.py` 的几项
 
+## 感知 Claude App（聊天 / Cowork）· 实验
+- 设置里打开「感知 Claude App（聊天 / Cowork）· 实验」，再按提示在 系统设置 → 隐私与安全性 → 辅助功能 里打开 ClaudePet
+- Claude 正在回复时宠物转齿轮；你切到别的窗口、Claude 回了 8 秒以上并回完 →「Claude 回完啦 ✅」；安静模式下不响铃
+- 原理：用 macOS 辅助功能每 1.5 秒看一眼 Claude 窗口里**按钮的名字**（比如「Stop response」出现 = 正在回复），不读对话内容
+- 只能看到 Claude 窗口当前显示的那个对话；聊天和 Code 已验证，Cowork 还没验证
+- 判断规则在 `~/Library/Application Support/ClaudePet/claude-watch.json`（按钮名字的正则），Claude App 改版后可以直接改规则，不用重新编译；`"log": true` 会把按钮名字的变化记到 `claude-watch.log` 方便排查（会包含侧边栏的对话标题）
+- 本地 `./build.sh` 编译的签名只认 bundle id，重新编译后辅助功能权限不会失效；`package.sh` 打包的发布版用普通签名，更新版本后需要重新打开一次权限
+
 ## 电脑状态
 - CPU 持续 45 秒超过 85%：身体发红、冒汗，并问你是不是有程序卡住了（30 分钟最多说一次）
 - 电量降到 20%、10% 且没插电：变灰，头顶出现闪烁的小电池，提醒你充电；插上电会说「好舒服」

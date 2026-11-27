@@ -34,6 +34,11 @@ ENGLISH
    • It asks for Calendar access so it can remind you before meetings.
      Saying no is fine.
    • Start at login: System Settings → General → Login Items → add ClaudePet.
+   • Beta: Settings → "Watch Claude app (chat / Cowork)". The pet turns its
+     gears while Claude replies and tells you when it's done (if you switched
+     away). Needs Accessibility permission: System Settings → Privacy &
+     Security → Accessibility → turn on ClaudePet. It only reads button names
+     in the Claude window, never your conversations.
 
 4. Optional: Claude Code extras
    If you use Claude Code (claude.ai/code), ClaudePet can:
@@ -70,6 +75,9 @@ Your data lives in ~/Library/Application Support/ClaudePet/
    • 设置（面板里的 ⚙）：语言、它怎么称呼你、它的名字、午饭 / 久坐 / 下班总结提醒、提示音等。
    • 它会请求读取日历，用来在开会前提醒你；不给也没关系。
    • 开机自启：系统设置 → 通用 → 登录项 → 添加 ClaudePet。
+   • 实验功能：设置 →「感知 Claude App（聊天 / Cowork）」。Claude 回复时宠物转齿轮，
+     你切走了它会告诉你「Claude 回完啦」。需要在 系统设置 → 隐私与安全性 → 辅助功能
+     里打开 ClaudePet。它只看 Claude 窗口里按钮的名字，不读你的对话。
 
 4. 可选：配合 Claude Code
    如果你用 Claude Code（claude.ai/code），ClaudePet 还能：

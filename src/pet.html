@@ -455,6 +455,9 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:6px
       <select id="wander"><option value="on" data-en="On">开</option><option value="off" data-en="Off">关</option></select></div>
     <div class="set"><span data-en="Watch Claude Code status">感知 Claude Code 状态</span>
       <select id="ccAware"><option value="on" data-en="On">开</option><option value="off" data-en="Off">关</option></select></div>
+    <div class="set"><span data-en="Watch Claude app (chat / Cowork) · beta">感知 Claude App（聊天 / Cowork）· 实验</span>
+      <select id="claudeApp"><option value="on" data-en="On">开</option><option value="off" data-en="Off">关</option></select></div>
+    <div class="hint" id="axHint" hidden></div>
     <div class="set"><span data-en="Progress check-ins">任务进度播报</span>
       <select id="interval"><option value="30" data-en="Every 30 min">每 30 分钟</option><option value="60" data-en="Every hour">每 1 小时</option><option value="120" data-en="Every 2 hours">每 2 小时</option><option value="0" data-en="Off">关闭</option></select></div>
     <div class="set"><span data-en="Sound">提示音</span>
@@ -609,7 +612,7 @@ const $ = s => document.querySelector(s);
 const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pet;
 const post = m => { try { bridge && bridge.postMessage(m) } catch (e) {} };
 
-const DEFAULTS = { skin: 'bot', interval: 60, breakEvery: 45, lunchAt: '12:00', summaryAt: '17:53', sound: 'on', meetLead: 5, ccAware: 'on', wander: 'on', lang: 'auto' };
+const DEFAULTS = { skin: 'bot', interval: 60, breakEvery: 45, lunchAt: '12:00', summaryAt: '17:53', sound: 'on', meetLead: 5, ccAware: 'on', wander: 'on', lang: 'auto', claudeApp: 'off' };
 const S = { tasks: [], settings: { ...DEFAULTS }, daily: {}, moods: {} };
 let ringOpen = false, ringTimer = null;   // 右键工具环
 let peeking = null, peekPending = null;   // 藏在屏幕边上（'left' / 'right'）
@@ -706,6 +709,7 @@ window.petLoad = data => {
   updateStatus();
   if (!loaded) {
     loaded = true;
+    if (appOn()) post({ type: 'claudeWatch', on: true });
     if (!data) save();
     setTimeout(() => { if (S.daily.greeted) say(T('我回来啦 ✳︎', "I'm back ✳︎"), { state: 'happy', face: 'happy', ms: 3000 }); else tick(); }, 800);
   }
@@ -731,8 +735,8 @@ function ambient() {
   if (inMeeting()) return ['meeting', 'idle'];
   if (userIdle >= AWAY && !panelOpen) return ['sleep', 'sleep'];          // 你离开了，它也打个盹
   if (active().some(t => dueMs(t) < now)) return ['idle', 'worried'];
-  if (ccOn && ccWaiting()) return ['idle', 'talk'];
-  if (ccOn && ccWorking()) return ['think', 'idle'];                     // Claude Code 在干活：转齿轮
+  if ((ccOn && ccWaiting()) || appWaiting()) return ['idle', 'talk'];
+  if ((ccOn && ccWorking()) || appWorking()) return ['think', 'idle'];                     // Claude Code 在干活：转齿轮
   if (active().length && userIdle < 60 && hour() >= 9 && hour() < 19) return ['work', 'idle'];
   return ['idle', 'idle'];
 }
@@ -970,13 +974,41 @@ window.petCC = list => {
     if (!ccLoaded || S.settings.ccAware === 'off' || (p && p.ts === x.ts)) continue;
     const at = projName(x.cwd) ? `（${projName(x.cwd)}）` : '';
     if (x.state === 'waiting' && (!p || p.state !== 'waiting'))
-      react(T(`Claude Code 在等${you()}${/permission/i.test(x.message || '') ? '批准一个操作' : '看一下'}${at}`, `Claude Code needs ${you()}${/permission/i.test(x.message || '') ? ' to approve something' : ' to take a look'}${at}`), { state: 'happy', face: 'talk', ms: 15000, sound: true });
+      react(T(`Claude Code 在等${you()}${/permission/i.test(x.message || '') ? '批准一个操作' : '看一下'}${at}`, `Claude Code needs ${you()}${/permission/i.test(x.message || '') ? ' to approve something' : ' to take a look'}${at}`), { state: 'happy', face: 'talk', ms: 15000, sound: !muted() });
     else if (x.state === 'done' && p && p.state === 'working' && x.ts - p.since >= 20)
-      react(T(`Claude Code 做完啦 ✅${at}`, `Claude Code is done ✅${at}`), { state: 'happy', face: 'happy', ms: 5000, sound: true });
+      ccDoneAt = Date.now(), react(T(`Claude Code 做完啦 ✅${at}`, `Claude Code is done ✅${at}`), { state: 'happy', face: 'happy', ms: 5000, sound: !muted() });
   }
   ccPrev = next; ccLoaded = true;
   if (!temp) refreshMood();
 };
+
+/* ---------- 实验：感知 Claude App（原生侧用辅助功能看 Claude 窗口里的按钮） ---------- */
+let claudeApp = { state: '', status: '', front: false, since: 0 }, ccDoneAt = 0;
+const appOn = () => S.settings.claudeApp === 'on';
+const appWorking = () => appOn() && claudeApp.state === 'working';
+const appWaiting = () => appOn() && claudeApp.state === 'waiting';
+window.petClaudeApp = (state, status, front) => {
+  const prev = claudeApp, now = Date.now();
+  claudeApp = { state, status, front, since: state === prev.state ? prev.since : now };
+  renderAxHint();
+  if (!appOn() || status !== 'ok') { if (!temp) refreshMood(); return; }
+  const ranFor = now - prev.since;
+  // 回复完了：你没盯着 Claude 窗口、它回了 8 秒以上，并且不是 Claude Code hook 刚报过的
+  if (prev.state === 'working' && state === '' && ranFor >= 8e3 && !front && now - ccDoneAt > 20e3)
+    react(T(`Claude 回完啦 ✅ 回去看看？`, `Claude has replied ✅ Take a look?`), { state: 'happy', face: 'happy', ms: 6000, sound: !muted() });
+  if (state === 'waiting' && prev.state !== 'waiting' && !front)
+    react(T(`Claude 在等${you()}确认一下`, `Claude needs ${you()} to confirm something`), { state: 'happy', face: 'talk', ms: 15000, sound: !muted() });
+  if (!temp) refreshMood();
+};
+function renderAxHint() {
+  const h = $('#axHint'); if (!h) return;
+  const st = claudeApp.status;
+  h.hidden = !appOn() || !st || st === 'ok';
+  if (st === 'noperm') h.innerHTML = T('需要「辅助功能」权限：', 'Needs Accessibility permission: ') + `<button class="link strong" id="axOpen">${T('去打开 →', 'Open settings →')}</button>` +
+    T('<br>在列表里打开 ClaudePet。它只看 Claude 窗口里按钮的名字，不读对话内容。', '<br>Turn on ClaudePet in the list. It only looks at button names in the Claude window, never your conversations.');
+  else if (st === 'noapp') h.textContent = T('Claude App 没在运行。', 'The Claude app isn\'t running.');
+  const b = $('#axOpen'); if (b) b.onclick = () => post({ type: 'axSettings' });
+}
 
 /* ---------- 散步 & 甩飞 ---------- */
 let walking = false, flying = false, lastWalk = Date.now();
@@ -1370,10 +1402,10 @@ function syncSettingsUI() {
   $('#nickname').value = S.settings.nickname || ''; $('#petName').value = S.settings.petName || '';
   $('#nickChips').innerHTML = NICKS().map(n => `<button class="chip${nick() === n ? ' on' : ''}" data-n="${n}">${n}</button>`).join('');
   document.querySelectorAll('#skinSeg button').forEach(b => b.classList.toggle('on', b.dataset.skin === S.settings.skin));
-  for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander']) $('#' + k).value = String(S.settings[k]);
+  for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp']) $('#' + k).value = String(S.settings[k]);
 }
 document.querySelectorAll('#skinSeg button').forEach(b => b.onclick = () => { if (b.dataset.skin !== S.settings.skin) morph(); });
-for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander']) {
+for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp']) {
   $('#' + k).onchange = e => {
     const v = e.target.value;
     S.settings[k] = ['breakEvery', 'interval', 'meetLead'].includes(k) ? +v : v;
@@ -1381,6 +1413,7 @@ for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'mee
     if (k === 'interval') lastNudge = Date.now();
     if (k === 'summaryAt') { delete S.daily.summary; delete S.daily.summarySnooze; }
     if (k === 'lunchAt') { delete S.daily.lunch; delete S.daily.lunchSnooze; }
+    if (k === 'claudeApp') { claudeApp = { state: '', status: '', front: false, since: 0 }; post({ type: 'claudeWatch', on: v === 'on' }); renderAxHint(); }
     save();
   };
 }
