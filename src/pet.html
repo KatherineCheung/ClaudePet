@@ -206,6 +206,24 @@ header{display:flex;align-items:center;justify-content:space-between;padding:12p
 #say{color:var(--ink-2);font-size:12px;margin-top:1px}
 #sayActs{margin-top:6px}
 
+#workday{margin:10px 14px 2px;padding:10px 12px 8px;background:var(--soft);border-radius:12px}
+.wd-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#wdPhase{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wdLeft{font:700 20px/1 ui-monospace,Menlo,monospace;color:var(--clay);letter-spacing:.5px;font-variant-numeric:tabular-nums}
+#wdLeft.ot{font-size:14px}
+#wdTrack{position:relative;margin:12px 0 0}
+#wdBar{display:flex;gap:3px;height:10px}
+#wdBar .seg{position:relative;flex:var(--w) 1 0;background:var(--paper);overflow:hidden;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+#wdBar .seg::after{content:'';position:absolute;inset:0 auto 0 0;width:calc(var(--f,0) * 1%);background:var(--clay)}
+#wdBar .seg.lunch{background:repeating-linear-gradient(90deg,var(--paper) 0 3px,transparent 3px 6px)}
+#wdBar .seg.lunch::after{background:color-mix(in srgb,var(--clay) 40%,transparent)}
+#wdNow{position:absolute;top:-7px;width:0;height:0;border:4px solid transparent;border-top:5px solid var(--ink);transform:translateX(-4px);transition:left .5s steps(2)}
+.wd-ticks{position:relative;height:13px;margin-top:3px;font:10px ui-monospace,Menlo,monospace;color:var(--ink-2)}
+.wd-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.wd-ticks span:first-child{transform:none}.wd-ticks span:last-child{transform:translateX(-100%)}
+#wdSub{font-size:11px;color:var(--ink-2);margin-top:3px}
+#workday.weekend #wdTrack,#workday.weekend .wd-ticks{display:none}
+.set .range{display:flex;align-items:center;gap:4px;color:var(--ink-2);font-size:12px}
 #list{list-style:none;margin:0;padding:6px 8px;overflow:auto;flex:1;min-height:70px}
 .task{display:flex;gap:9px;align-items:flex-start;padding:8px 8px;border-radius:12px}
 .task:hover{background:var(--soft)}
@@ -408,6 +426,12 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:6px
   </div>
 
   <div id="taskView" style="display:contents">
+    <div id="workday">
+      <div class="wd-top"><span id="wdPhase"></span><b id="wdLeft"></b></div>
+      <div id="wdTrack"><div id="wdBar"><i class="seg am"></i><i class="seg lunch"></i><i class="seg pm"></i></div><span id="wdNow"></span></div>
+      <div class="wd-ticks"><span></span><span></span><span></span><span></span></div>
+      <div id="wdSub"></div>
+    </div>
     <ul id="list"></ul>
     <form id="add" autocomplete="off">
       <input id="newTitle" placeholder="添加任务，回车保存" data-en-ph="Add a task, press Enter" maxlength="80">
@@ -446,6 +470,8 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:6px
       <div class="seg" id="skinSeg"><button data-skin="bot" data-en="Pixel bot">像素机器人</button><button data-skin="spark" data-en="Spark">星芒</button></div></div>
     <div class="set"><span data-en="Break reminder (water / walk / stretch)">久坐提醒（喝水 / 走动 / 伸展）</span>
       <select id="breakEvery"><option value="30" data-en="Every 30 min">每 30 分钟</option><option value="45" data-en="Every 45 min">每 45 分钟</option><option value="60" data-en="Every 60 min">每 60 分钟</option><option value="90" data-en="Every 90 min">每 90 分钟</option><option value="0" data-en="Off">关闭</option></select></div>
+    <div class="set"><span data-en="Work hours">上下班</span><div class="range"><input type="time" id="workStart">–<input type="time" id="workEnd"></div></div>
+    <div class="set"><span data-en="Lunch break">午休</span><div class="range"><input type="time" id="lunchStart">–<input type="time" id="lunchEnd"></div></div>
     <div class="set"><span data-en="Lunch reminder">午饭提醒</span><input type="time" id="lunchAt"></div>
     <div class="set"><span data-en="End-of-day summary">打卡总结提醒</span><input type="time" id="summaryAt"></div>
     <div class="set"><span data-en="Meeting reminder (Mac Calendar)">会议提醒（读取 Mac 日历）</span>
@@ -612,7 +638,7 @@ const $ = s => document.querySelector(s);
 const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pet;
 const post = m => { try { bridge && bridge.postMessage(m) } catch (e) {} };
 
-const DEFAULTS = { skin: 'bot', interval: 60, breakEvery: 45, lunchAt: '12:00', summaryAt: '17:53', sound: 'on', meetLead: 5, ccAware: 'on', wander: 'on', lang: 'auto', claudeApp: 'off' };
+const DEFAULTS = { skin: 'bot', interval: 60, breakEvery: 45, lunchAt: '12:00', summaryAt: '17:53', sound: 'on', meetLead: 5, ccAware: 'on', wander: 'on', lang: 'auto', claudeApp: 'off', workStart: '09:30', lunchStart: '12:00', lunchEnd: '14:00', workEnd: '18:00' };
 const S = { tasks: [], settings: { ...DEFAULTS }, daily: {}, moods: {} };
 let ringOpen = false, ringTimer = null;   // 右键工具环
 let peeking = null, peekPending = null;   // 藏在屏幕边上（'left' / 'right'）
@@ -1272,6 +1298,58 @@ function tick() {
 }
 setInterval(tick, 20e3);
 
+/* ---------- 工作时长倒计时（上午 / 午休 / 下午） ---------- */
+const WD_KEYS = ['workStart', 'lunchStart', 'lunchEnd', 'workEnd'];
+function workTimes() {
+  let t = WD_KEYS.map(k => atToday(S.settings[k] || DEFAULTS[k]));
+  if (!(t[0] < t[1] && t[1] <= t[2] && t[2] < t[3])) t = WD_KEYS.map(k => atToday(DEFAULTS[k]));   // 时间填反了就用默认
+  return t;
+}
+const hhmm = ms => { const d = new Date(ms); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const hms = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+const dur = ms => { const m = Math.round(ms / 60e3), h = Math.floor(m / 60); return h ? T(`${h} 小时${m % 60 ? ` ${m % 60} 分` : ''}`, `${h}h${m % 60 ? ` ${m % 60}m` : ''}`) : T(`${m} 分钟`, `${m} min`); };
+function renderWorkday() {
+  const box = $('#workday'); if (!box) return;
+  const now = Date.now(), [a, l1, l2, b] = workTimes(), dow = new Date().getDay();
+  const weekend = dow === 0 || dow === 6;
+  box.classList.toggle('weekend', weekend);
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const worked = (clamp(now, a, l1) - a) + (clamp(now, l2, b) - l2), workTotal = (l1 - a) + (b - l2);
+  let phase, left = '', sub, ot = false;
+  if (weekend) { phase = T('周末 ✳︎', 'Weekend ✳︎'); sub = T('好好休息，不用倒计时～', 'Rest up, no countdown today～'); }
+  else if (now < a) { phase = T('还没上班 ☕️ 距离开工', 'Not started ☕️ Work starts in'); left = hms(a - now); sub = T(`${hhmm(a)} 开工`, `Work starts at ${hhmm(a)}`); }
+  else if (now < l1) { phase = T('上午 · 距离午休', 'Morning · until lunch'); left = hms(l1 - now); sub = T(`今天已工作 ${dur(worked)} / ${dur(workTotal)}`, `Worked ${dur(worked)} of ${dur(workTotal)} today`); }
+  else if (now < l2) { phase = T('午休 🍚 · 还能歇', 'Lunch break 🍚 · ends in'); left = hms(l2 - now); sub = T(`下午 ${hhmm(l2)} 开工`, `Back to work at ${hhmm(l2)}`); }
+  else if (now < b) { phase = T('下午 · 距离下班', 'Afternoon · until home time'); left = hms(b - now); sub = T(`今天已工作 ${dur(worked)} / ${dur(workTotal)}`, `Worked ${dur(worked)} of ${dur(workTotal)} today`); }
+  else {
+    phase = T('下班啦 🎉', 'Done for the day 🎉');
+    const over = now - b;
+    if (over >= 60e3 && over < 4 * 3600e3) { left = T('加班 ', 'Overtime ') + hms(over).replace(/:\d\d$/, ''); ot = true; }
+    sub = T(`今天工作了 ${dur(workTotal)}，快回家休息吧`, `You worked ${dur(workTotal)} today. Time to head home`);
+  }
+  $('#wdPhase').textContent = phase;
+  $('#wdLeft').textContent = left; $('#wdLeft').classList.toggle('ot', ot);
+  $('#wdSub').textContent = sub;
+  if (weekend) return;
+  const segs = [[a, l1], [l1, l2], [l2, b]];
+  box.querySelectorAll('#wdBar .seg').forEach((el, i) => {
+    const [s0, s1] = segs[i];
+    el.style.setProperty('--w', String((s1 - s0) / 60e3));
+    el.style.setProperty('--f', String(Math.round(clamp((now - s0) / (s1 - s0), 0, 1) * 1000) / 10));
+  });
+  // 指针按真实时间比例放在三段之间（考虑段与段之间 3px 的缝）
+  const bar = $('#wdBar'), W = bar.clientWidth - 6, total = b - a, frac = clamp((now - a) / total, 0, 1);
+  const gaps = (now >= l1 ? 3 : 0) + (now >= l2 ? 3 : 0);
+  $('#wdNow').style.left = (frac * W + gaps) + 'px';
+  $('#wdNow').style.display = now < a || now > b ? 'none' : '';
+  const ticks = box.querySelectorAll('.wd-ticks span');
+  let lastX = -99;
+  [a, l1, l2, b].forEach((t, i) => { const x = (t - a) / total * W + (i >= 1 ? 3 : 0) + (i >= 2 ? 3 : 0); ticks[i].textContent = hhmm(t); ticks[i].style.left = x + 'px';
+    ticks[i].style.visibility = i === 0 || i === 3 || (x - lastX >= 36 && W - x >= 36) ? '' : 'hidden'; if (ticks[i].style.visibility === '') lastX = x; });
+}
+setInterval(() => { if (panelOpen && view === 'tasks') renderWorkday(); }, 1000);
+
 /* ---------- 任务面板 ---------- */
 function fmtDue(t) {
   const d = dueMs(t); if (isNaN(d)) return T('无截止时间', 'No due date');
@@ -1290,6 +1368,7 @@ function fmtDue(t) {
 }
 
 function render() {
+  renderWorkday();
   const list = $('#list'); list.textContent = '';
   const now = Date.now();
   const sorted = [...S.tasks].sort((a, b) => (a.done - b.done) || (dueKey(a) - dueKey(b)) || (a.createdAt - b.createdAt));
@@ -1402,10 +1481,10 @@ function syncSettingsUI() {
   $('#nickname').value = S.settings.nickname || ''; $('#petName').value = S.settings.petName || '';
   $('#nickChips').innerHTML = NICKS().map(n => `<button class="chip${nick() === n ? ' on' : ''}" data-n="${n}">${n}</button>`).join('');
   document.querySelectorAll('#skinSeg button').forEach(b => b.classList.toggle('on', b.dataset.skin === S.settings.skin));
-  for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp']) $('#' + k).value = String(S.settings[k]);
+  for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd']) $('#' + k).value = String(S.settings[k]);
 }
 document.querySelectorAll('#skinSeg button').forEach(b => b.onclick = () => { if (b.dataset.skin !== S.settings.skin) morph(); });
-for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp']) {
+for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd']) {
   $('#' + k).onchange = e => {
     const v = e.target.value;
     S.settings[k] = ['breakEvery', 'interval', 'meetLead'].includes(k) ? +v : v;
@@ -1413,6 +1492,7 @@ for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'mee
     if (k === 'interval') lastNudge = Date.now();
     if (k === 'summaryAt') { delete S.daily.summary; delete S.daily.summarySnooze; }
     if (k === 'lunchAt') { delete S.daily.lunch; delete S.daily.lunchSnooze; }
+    if (['workStart', 'lunchStart', 'lunchEnd', 'workEnd'].includes(k)) renderWorkday();
     if (k === 'claudeApp') { claudeApp = { state: '', status: '', front: false, since: 0 }; post({ type: 'claudeWatch', on: v === 'on' }); renderAxHint(); }
     save();
   };
