@@ -1,0 +1,1674 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>ClaudePet</title>
+<style>
+:root{
+  --clay:#D97757; --clay-d:#BC6244; --metal:#BCC3CB; --metal-d:#8E969F; --screen:#2A1A14; --glow:#FFD9A8;
+  --ink:#2b2520; --ink-2:#7a7266; --paper:#faf9f5; --line:#e8e4d8; --soft:#f1eee5;
+  --good:#5f9a68; --warn:#d9822b; --bad:#c94f3d; --face:#2a1810;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --ink:#f0ece4; --ink-2:#a59d90; --paper:#282623; --line:#3b3834; --soft:#33302c; }
+}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;
+  font:13px/1.45 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;color:var(--ink);
+  -webkit-user-select:none;user-select:none;cursor:default}
+input,[contenteditable=true]{-webkit-user-select:text;user-select:text}
+button{font:inherit}
+[hidden]{display:none!important}
+
+/* ================= Pet ================= */
+#pet{position:absolute;right:15px;bottom:8px;width:110px;height:110px;cursor:grab;
+  filter:drop-shadow(0 4px 5px rgba(90,45,20,.22));transition:transform .15s steps(2,end);transform-origin:50% 100%}
+#pet:hover{transform:scale(1.05)}
+#pet:active{cursor:grabbing}
+#body{width:100%;height:100%;overflow:visible;pointer-events:none;transform-origin:50% 90%;
+  animation:bob 1.6s steps(1,end) infinite}
+#spark,#rays,.arm,.leg,.head,.legs,.gaze,.look,.e-open,.m-talk,.water,.ln,.gear,.steam rect{transform-box:fill-box}
+
+/* skins */
+.skin-bot #spark,.skin-spark #bot{display:none}
+
+/* -- spark skin -- */
+#rays{transform-origin:center;animation:spin 24s steps(24) infinite}
+#rays rect,.core{fill:var(--clay)}
+#spark{transform-origin:50% 100%}
+#spark .eye{fill:var(--face)} #spark .eye-hl{fill:#fff}
+#spark .e-happy,#spark .e-sleep,#spark .e-brow,#spark .mouth{fill:none;stroke:var(--face);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#spark .m-happy{fill:#7a2f1c}
+#spark .m-talk{fill:#7a2f1c;stroke:none}
+#spark .blush{fill:#f6b49c;opacity:.8}
+
+/* -- bot skin -- */
+.c-clay{fill:var(--clay)} .c-clayd{fill:var(--clay-d)} .c-metal{fill:var(--metal)} .c-metald{fill:var(--metal-d)} .c-screen{fill:var(--screen)}
+.glow-f{fill:var(--glow)}
+.glow-s{fill:none;stroke:var(--glow);stroke-width:3;stroke-linecap:square;stroke-linejoin:miter}
+#bot .cheek{display:none} .face-happy #bot .cheek{display:inline} #bot .cheek rect{fill:#F4A08A}
+.dark-f{fill:#141414}
+.dark-s{fill:none;stroke:#141414;stroke-width:2.6;stroke-linecap:square;stroke-linejoin:miter}
+.led{fill:#F2C14E;animation:led 1.6s steps(1,end) infinite}
+.chest{fill:#7FB685}
+.chest-busy .chest{fill:#F2C14E}
+.chest-alert .chest{fill:#e5533d;animation:led .5s steps(1,end) infinite}
+.head{transform-origin:50% 100%}
+.arm-l{transform-origin:100% 50%} .arm-r{transform-origin:0 50%}
+.leg{transform-origin:50% 100%}
+.p-gear{transform:translate(36px,-46px)} .skin-bot .p-gear{transform:translate(30px,-26px)}
+.sweat,.sweat rect{fill:#9fd0f0}
+
+/* -- props -- */
+.p-laptop,.p-cup,.p-bowl,.p-board,.p-gear{display:none}
+.st-work .p-laptop,.st-drink .p-cup,.st-eat .p-bowl,.st-summary .p-board,.st-think .p-gear{display:inline}
+.skin-spark .p-laptop{transform:translateY(10px)}
+.skin-spark .p-bowl{transform:translateY(8px)}
+.cup{fill:#E9EEF3} .cup-in{fill:#cfd9e3} .water{fill:#6FA8DC;transform-origin:50% 100%}
+.bowl{fill:#F3EFE6} .rice{fill:#fff} .stick{fill:#8a5a3a} .steam rect{fill:#d9d4ca}
+.wood{fill:#C9A26B} .paper{fill:#FFFDF7} .ln{fill:#b8b0a0;transform-origin:0 50%}
+.gear{transform-origin:center}
+.gear rect,.gear circle{fill:var(--clay-d)}
+
+/* -- faces (shared by both skins) -- */
+.e-happy,.e-sleep,.e-brow,.m-happy,.m-worried,.m-talk,.m-sleep,.sweat,#zzz,#beep{display:none}
+.face-happy .e-open,.face-sleep .e-open{display:none}
+.face-happy .e-happy,.face-sleep .e-sleep,.face-worried .e-brow{display:inline}
+.face-happy .m-idle,.face-worried .m-idle,.face-talk .m-idle,.face-sleep .m-idle{display:none}
+.face-happy .m-happy,.face-worried .m-worried,.face-talk .m-talk,.face-sleep .m-sleep,.face-worried .sweat{display:inline}
+.face-sleep #zzz{display:block}
+.e-open{transform-origin:center;animation:blink 4.2s steps(1,end) infinite}
+.m-talk{transform-origin:center;animation:talk .3s steps(1,end) infinite}
+
+/* ---- states (all motion is stepped: 机械感) ---- */
+.st-work .arm-l{animation:tap .4s steps(1,end) infinite}
+.st-work .arm-r{animation:tap .4s steps(1,end) .2s infinite}
+.st-work .gaze{transform:translateY(3px)}
+
+.st-drink .arm-r{transform:rotate(-30deg)}
+.st-drink .head{transform:rotate(-5deg)}
+.st-drink .water{animation:sip 3.2s steps(1,end) infinite}
+
+.st-eat .arm-l{animation:tap .5s steps(1,end) infinite}
+.st-eat .steam rect{animation:steam 1.2s steps(3,end) infinite}
+.st-eat .steam rect:nth-child(2){animation-delay:.4s}
+.st-eat .steam rect:nth-child(3){animation-delay:.8s}
+
+.st-walk #body{animation:walk .6s steps(1,end) infinite}
+.st-walk .leg-a{animation:step .4s steps(1,end) infinite}
+.st-walk .leg-b{animation:step .4s steps(1,end) .2s infinite}
+.st-walk .arm-l{animation:swing .6s steps(1,end) infinite}
+.st-walk .arm-r{animation:swing .6s steps(1,end) .3s infinite}
+
+.st-stretch .head{animation:neck 2.6s cubic-bezier(.3,1.7,.5,1) infinite}
+.st-stretch .leg{animation:stilt 2.6s cubic-bezier(.3,1.7,.5,1) infinite}
+.st-stretch .arm-l{animation:armL 2.6s cubic-bezier(.3,1.7,.5,1) infinite}
+.st-stretch .arm-r{animation:armR 2.6s cubic-bezier(.3,1.7,.5,1) infinite}
+.st-stretch #spark{animation:sstretch 2.6s cubic-bezier(.3,1.7,.5,1) infinite}
+
+.st-think .gear{animation:spin 1.6s steps(8) infinite}
+.st-think .gaze{transform:translate(3px,-3px)}
+
+.st-summary .gaze{transform:translate(3px,1px)}
+.st-summary .arm-r{animation:scrib .3s steps(1,end) infinite}
+.st-summary .ln{animation:write 2.4s steps(1,end) infinite}
+.st-summary .l2{animation-delay:.8s} .st-summary .l3{animation-delay:1.6s}
+
+.st-sleep #body{animation:breath 3s steps(1,end) infinite}
+.st-sleep .head{transform:translateY(4px)}
+.st-sleep .leg{transform:scaleY(.72)}
+.st-sleep #spark{transform:rotate(5deg)}
+.st-sleep .led{animation:none;fill:#6b4a2a}
+.st-sleep #rays{animation-play-state:paused}
+
+.st-happy #body{animation:jump .7s steps(1,end) infinite}
+.st-happy .arm-l{animation:waveL .35s steps(1,end) infinite}
+.st-happy .arm-r{animation:waveR .35s steps(1,end) infinite}
+@keyframes waveL{0%{transform:rotate(25deg)}50%{transform:rotate(45deg)}}
+@keyframes waveR{0%{transform:rotate(-25deg)}50%{transform:rotate(-45deg)}}
+.st-happy .led{animation-duration:.3s}
+.st-happy #rays{animation-duration:4s}
+
+.st-alert #body{animation:shake .24s steps(1,end) infinite}
+
+/* ---- idle bits ---- */
+#pet.bit-look .look{animation:look 2s steps(1,end)}
+#pet.bit-tilt .head,#pet.bit-tilt #spark{animation:tilt 1.6s cubic-bezier(.3,1.8,.5,1)}
+#pet.bit-beep #beep{display:block}
+#pet.bit-beep .led{animation:led .2s steps(1,end) infinite}
+#pet.morph #body{animation:morph .6s steps(1,end)}
+
+#zzz{position:absolute;right:2px;top:0;color:var(--clay);font:700 14px ui-monospace,Menlo,monospace;animation:zz 2.4s steps(4,end) infinite;pointer-events:none}
+#beep{position:absolute;left:18px;top:-4px;color:var(--clay);font:700 11px ui-monospace,Menlo,monospace;animation:beep 1.8s steps(4,end) forwards;pointer-events:none}
+
+@keyframes bob{0%{transform:translateY(0)}25%{transform:translateY(-1px)}50%{transform:translateY(-3px)}75%{transform:translateY(-1px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%{transform:scaleY(1)}94%{transform:scaleY(.15)}97%{transform:scaleY(1)}}
+@keyframes talk{0%{transform:scaleY(1)}50%{transform:scaleY(.4)}}
+@keyframes led{0%{fill:#F2C14E}50%{fill:#8a6a3a}}
+@keyframes tap{0%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes sip{0%{transform:scaleY(1)}25%{transform:scaleY(.75)}50%{transform:scaleY(.5)}75%{transform:scaleY(.25)}}
+@keyframes steam{from{transform:translateY(0);opacity:1}to{transform:translateY(-9px);opacity:0}}
+@keyframes walk{0%{transform:translate(0,0)}25%{transform:translate(-2px,-2px)}50%{transform:translate(0,0)}75%{transform:translate(2px,-2px)}}
+@keyframes step{0%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes swing{0%{transform:rotate(14deg)}50%{transform:rotate(-14deg)}}
+@keyframes neck{0%,100%{transform:translateY(0)}30%,70%{transform:translateY(-8px)}}
+@keyframes stilt{0%,100%{transform:scaleY(1)}30%,70%{transform:scaleY(1.53)}}
+@keyframes armL{0%,100%{transform:rotate(0)}30%,70%{transform:rotate(55deg)}}
+@keyframes armR{0%,100%{transform:rotate(0)}30%,70%{transform:rotate(-55deg)}}
+@keyframes sstretch{0%,100%{transform:scale(1,1)}30%,70%{transform:scale(.93,1.12)}}
+@keyframes scrib{0%{transform:rotate(-18deg)}50%{transform:rotate(-30deg)}}
+@keyframes write{0%{transform:scaleX(0)}25%{transform:scaleX(.35)}50%{transform:scaleX(.7)}75%{transform:scaleX(1)}}
+@keyframes breath{0%{transform:translateY(0)}50%{transform:translateY(1px) scaleY(.98)}}
+@keyframes jump{0%{transform:translateY(0)}20%{transform:translateY(-5px)}40%{transform:translateY(-10px)}60%{transform:translateY(-5px)}80%{transform:translateY(0) scaleY(.93)}}
+@keyframes shake{0%{transform:translateX(-2px)}50%{transform:translateX(2px)}}
+@keyframes look{0%{transform:translateX(0)}15%{transform:translateX(-4px)}50%{transform:translateX(4px)}85%{transform:translateX(0)}}
+@keyframes tilt{0%,100%{transform:rotate(0)}25%,70%{transform:rotate(-9deg)}}
+@keyframes morph{0%{transform:scale(1)}20%{transform:scale(.8,1.12)}40%{transform:scale(1.15,.7)}60%{transform:scale(.55);filter:brightness(2.2)}80%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes zz{0%{opacity:0;transform:translate(0,6px)}25%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+@keyframes beep{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-12px)}}
+@keyframes pop{0%{opacity:0;transform:scale(.85)}50%{opacity:1;transform:scale(1.04)}100%{transform:none}}
+
+.confetti{position:fixed;width:6px;height:6px;pointer-events:none;animation:burst 1.2s steps(8,end) forwards}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+
+/* ================= Bubble ================= */
+#bubble{position:absolute;right:14px;bottom:122px;width:max-content;max-width:232px;
+  background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;
+  padding:9px 12px;box-shadow:0 6px 18px rgba(40,30,20,.16);
+  animation:pop .24s steps(3,end);transform-origin:80% 100%}
+#bubble::after{content:'';position:absolute;right:50px;bottom:-7px;width:12px;height:12px;background:var(--paper);
+  border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+#bubble.urgent{border-color:var(--clay);box-shadow:0 0 0 3px color-mix(in srgb,var(--clay) 22%,transparent),0 6px 18px rgba(40,30,20,.16)}
+#bubble.urgent::after{border-color:var(--clay)}
+#bubbleText{cursor:pointer}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.act{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:3px 10px;font-size:12px;cursor:pointer}
+.act:hover{border-color:var(--clay)}
+.act.primary{background:var(--clay);border-color:var(--clay);color:#fff;font-weight:600}
+.act.primary:hover{background:var(--clay-d)}
+
+/* ================= Panel ================= */
+#panel{position:absolute;right:10px;bottom:126px;left:14px;max-height:calc(100vh - 140px);
+  display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 10px 30px rgba(40,30,20,.18),0 2px 6px rgba(40,30,20,.08);overflow:hidden;
+  animation:pop .2s steps(3,end);transform-origin:85% 100%}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 10px 4px 16px}
+.title{font-weight:600;font-size:14px}
+.title b{color:var(--clay);margin-right:4px}
+.icon-btn{border:0;background:transparent;color:var(--ink-2);cursor:pointer;width:26px;height:26px;border-radius:8px;font-size:15px;line-height:1}
+.icon-btn:hover,.icon-btn.on{background:var(--soft);color:var(--ink)}
+#summary{display:flex;gap:12px;align-items:center;padding:6px 16px 12px;border-bottom:1px solid var(--line)}
+#ring{--p:0;width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:conic-gradient(var(--clay) calc(var(--p) * 1%),var(--soft) 0)}
+#ring span{width:36px;height:36px;border-radius:50%;background:var(--paper);display:grid;place-items:center;
+  font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+#sumText{font-weight:600}
+#say{color:var(--ink-2);font-size:12px;margin-top:1px}
+#sayActs{margin-top:6px}
+
+#list{list-style:none;margin:0;padding:6px 8px;overflow:auto;flex:1;min-height:70px}
+.task{display:flex;gap:9px;align-items:flex-start;padding:8px 8px;border-radius:12px}
+.task:hover{background:var(--soft)}
+.check{flex:none;width:19px;height:19px;margin-top:1px;padding:0;border-radius:50%;border:1.5px solid var(--ink-2);
+  background:transparent;cursor:pointer;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.check:hover{border-color:var(--clay)}
+.task.done .check{background:var(--good);border-color:var(--good)}
+.task.done .check::after{content:'✓'}
+.main{flex:1;min-width:0}
+.t{font-weight:500;word-break:break-word;outline:none;border-radius:4px;padding:0 2px;margin:0 -2px}
+.t[contenteditable=true]{background:var(--paper);box-shadow:0 0 0 2px var(--clay)}
+.task.done .t{text-decoration:line-through;color:var(--ink-2)}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--ink-2);margin-top:1px;font-variant-numeric:tabular-nums}
+.task.soon .due{color:var(--warn);font-weight:600}
+.task.overdue .due{color:var(--bad);font-weight:600}
+.pct{font-weight:600;color:var(--ink)}
+.task.done .pct{color:var(--good)}
+input[type=range]{width:100%;margin:5px 0 0;accent-color:var(--clay);height:14px;cursor:pointer}
+input[type=range]:disabled{opacity:.35;cursor:default}
+.del{opacity:0;border:0;background:transparent;color:var(--ink-2);cursor:pointer;font-size:16px;padding:0 2px;line-height:1.2}
+.task:hover .del{opacity:1}
+.del:hover{color:var(--bad)}
+.empty{color:var(--ink-2);text-align:center;padding:22px 0;font-size:12px}
+
+#add{padding:10px 12px 6px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+#add input,#settings input{font:inherit;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:10px;
+  padding:7px 10px;outline:none;min-width:0}
+#add input:focus,#settings input:focus{border-color:var(--clay);background:var(--paper)}
+.row{display:flex;gap:6px;align-items:center}
+.row input{flex:1;font-size:12px!important;padding:5px 8px!important}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font-size:11px;border:1px solid var(--line);background:transparent;color:var(--ink-2);border-radius:999px;padding:2px 9px;cursor:pointer}
+.chip:hover{border-color:var(--clay);color:var(--clay)}
+.chip.on{border-color:var(--clay);background:var(--clay);color:#fff}
+.swatches{display:flex;gap:5px;align-items:center}
+.sw{width:18px;height:18px;border:0;padding:0;cursor:pointer;background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);transition:transform .1s steps(2)}
+.sw:hover{transform:translateY(-2px)}
+.sw.on{outline:2px solid var(--ink);outline-offset:2px}
+.sw.custom{position:relative;overflow:hidden;background:conic-gradient(#e66,#eb5,#6c8,#5ad,#a8e,#e66)}
+.sw.custom input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.add-btn{background:var(--clay);color:#fff;border:0;border-radius:10px;padding:6px 14px;font-weight:600;cursor:pointer;flex:none}
+.add-btn:hover{background:var(--clay-d)}
+footer{display:flex;justify-content:space-between;align-items:center;padding:6px 16px 12px;font-size:11px;color:var(--ink-2)}
+.link{border:0;background:none;color:var(--ink-2);cursor:pointer;padding:0;font-size:11px}
+.link:hover{color:var(--clay)}
+.link.strong{color:var(--clay);font-weight:600}
+
+#settings{padding:8px 16px 14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.set>span{color:var(--ink-2);font-size:12px}
+.set select{font:inherit;font-size:12px;color:var(--ink);background:var(--soft);border:0;border-radius:8px;padding:4px 6px;outline:none}
+.set input[type=time]{padding:4px 8px;font-size:12px}
+.set input[type=text]{width:120px;padding:4px 8px;font-size:12px}
+#nickChips{justify-content:flex-end;margin-top:-4px}
+.seg{display:flex;background:var(--soft);border-radius:9px;padding:2px}
+.seg button{border:0;background:transparent;color:var(--ink-2);border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer}
+.seg button.on{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.set-actions{display:flex;gap:8px;margin-top:4px}
+.set-actions button{flex:1;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:7px;font-size:12px;cursor:pointer}
+.set-actions button.primary{background:var(--clay);border-color:var(--clay);color:#fff;font-weight:600}
+.hint{font-size:11px;color:var(--ink-2);line-height:1.5}
+
+/* ---- batch 1: 晕、击掌、发烫、低电、爱心、心情 ---- */
+.e-dizzy{display:none}
+.face-dizzy .e-open,.face-dizzy .e-happy,.face-dizzy .m-idle{display:none}
+.face-dizzy .e-dizzy,.face-dizzy .m-worried{display:inline}
+#spark .e-dizzy{fill:none;stroke:var(--face);stroke-width:2.6;stroke-linecap:round}
+.st-dizzy #body{animation:wobble .5s steps(1,end) infinite}
+@keyframes wobble{0%{transform:rotate(-7deg)}25%{transform:rotate(0)}50%{transform:rotate(7deg)}75%{transform:rotate(0)}}
+#pet.poke-armL .arm-l{animation:hi5L .9s steps(1,end)}
+#pet.poke-armR .arm-r{animation:hi5R .9s steps(1,end)}
+@keyframes hi5L{0%{transform:rotate(0)}12%{transform:rotate(35deg)}24%,80%{transform:rotate(70deg)}100%{transform:rotate(0)}}
+@keyframes hi5R{0%{transform:rotate(0)}12%{transform:rotate(-35deg)}24%,80%{transform:rotate(-70deg)}100%{transform:rotate(0)}}
+#pet.poke-rays #rays{animation:spin .9s steps(12) 1}
+#pet.hot .sweat{display:inline}
+#pet.hot #bot .c-clay,#pet.hot #rays rect,#pet.hot .core{fill:#E5603F}
+#pet.lowbat #body{filter:saturate(.5) brightness(.9)}
+#bat{display:none;position:absolute;left:10px;top:8px;width:15px;height:8px;border:2px solid #9a948a;border-radius:2px;pointer-events:none}
+#bat::after{content:'';position:absolute;right:-5px;top:2px;width:3px;height:4px;background:#9a948a}
+#bat i{position:absolute;left:1px;top:1px;bottom:1px;width:3px;background:#e5533d;animation:blinkop 1s steps(1,end) infinite}
+@keyframes blinkop{50%{opacity:.15}}
+#pet.lowbat #bat{display:block}
+.heart{position:fixed;color:#E8735A;font:700 13px ui-monospace,Menlo,monospace;pointer-events:none;animation:heart 1.2s steps(5,end) both}
+@keyframes heart{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),-34px)}}
+#todayMood{margin-left:6px}
+.moods{display:flex;gap:4px;font-size:14px}
+.moods span{width:20px;text-align:center}
+.moods span.none{color:var(--ink-2);opacity:.5}
+
+/* ---- batch 2: 专注 / 会议 ---- */
+.p-phones{display:none}
+.st-focus .p-laptop,.st-focus .p-phones,.st-meeting .p-phones{display:inline}
+.skin-spark .p-phones{transform:translateY(-14px)}
+.ph-band{fill:#4a4540} .ph-cup{fill:#2f2b28} .ph-dot{fill:var(--clay)}
+.st-focus #body,.st-meeting #body{animation:nod .9s steps(1,end) infinite}
+@keyframes nod{0%{transform:translateY(0)}50%{transform:translateY(1px)}}
+.st-focus .arm-l{animation:tap .45s steps(1,end) infinite}
+.st-focus .arm-r{animation:tap .45s steps(1,end) .22s infinite}
+.st-focus .gaze{transform:translateY(3px)}
+#timer{position:absolute;right:15px;bottom:110px;width:110px;text-align:center;font:700 10px/12px ui-monospace,Menlo,monospace;color:var(--clay);cursor:pointer}
+.fbtn{opacity:0;border:0;background:transparent;cursor:pointer;font-size:12px;padding:0 2px}
+.task:hover .fbtn{opacity:1}
+#nextMtg{margin-top:2px;font-size:11px;color:var(--ink-2)}
+
+/* ---- batch 3: 散步 / 甩飞 / 装扮 ---- */
+.st-fly #body{animation:flyspin .48s steps(8) infinite}
+@keyframes flyspin{to{transform:rotate(360deg)}}
+.st-fly .arm-l{transform:rotate(45deg)} .st-fly .arm-r{transform:rotate(-45deg)}
+#pet.dir-l .gaze{transform:translateX(-3px)} #pet.dir-r .gaze{transform:translateX(3px)}
+.acc{display:none}
+.wear-sprout .acc-sprout,.wear-antenna .acc-antenna,.wear-party .acc-party,.wear-santa .acc-santa,.wear-crown .acc-crown,
+.wear-shades .acc-shades,.wear-bowtie .acc-bowtie,.wear-scarf .acc-scarf{display:inline}
+.st-focus .slot-hat,.st-meeting .slot-hat{display:none}
+.skin-spark .slot-hat{transform:translateY(-20px)}
+.skin-spark .slot-face{transform:scale(.6)}
+.skin-spark .slot-neck{transform:translateY(6px) scale(.8)}
+.st-stretch #acc{animation:neck 2.6s cubic-bezier(.3,1.7,.5,1) infinite}
+.skin-bot.st-sleep #acc{transform:translateY(4px)}
+.gain{position:fixed;color:#F2C14E;font:700 12px ui-monospace,Menlo,monospace;pointer-events:none;animation:gain 1.4s steps(6,end) both;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+@keyframes gain{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-30px)}}
+#wardrobe{padding:8px 14px 14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+.wallet{display:flex;justify-content:space-between;align-items:baseline}
+.wallet b{font-size:18px;font-variant-numeric:tabular-nums}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.item{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:8px 10px;cursor:pointer}
+.item:hover{border-color:var(--clay)}
+.item .ic{font-size:20px;line-height:1}
+.item .nm{font-weight:600;font-size:12px}
+.item .st{font-size:11px;color:var(--ink-2)}
+.item.on{border-color:var(--clay);background:var(--paper);box-shadow:0 0 0 2px color-mix(in srgb,var(--clay) 25%,transparent)}
+.item.on .st{color:var(--clay);font-weight:600}
+.item.locked{opacity:.55;cursor:default}
+
+/* ---- 右键：像素工具环 ---- */
+#toolRing{position:fixed;inset:0;z-index:20}
+#hub{position:absolute;right:70px;bottom:58px;width:0;height:0}
+.tile{position:absolute;left:0;top:0;width:38px;height:38px;margin:-19px 0 0 -19px;padding:0;border:0;
+  display:grid;place-items:center;cursor:pointer;color:#3a2a22;background:#FFF6EC;border-radius:9px;
+  box-shadow:inset 0 0 0 2px var(--clay-d),0 3px 0 var(--clay-d),0 6px 12px rgba(60,30,15,.22);
+  transform:translate(var(--x),var(--y));animation:eject .3s steps(4,end) backwards;animation-delay:var(--d)}
+.tile svg{width:20px;height:20px;fill:currentColor;shape-rendering:crispEdges}
+.tile .ac{fill:var(--clay)}
+.tile:hover{background:var(--clay);color:#fff;transform:translate(var(--x),calc(var(--y) - 3px));
+  box-shadow:inset 0 0 0 2px var(--clay-d),0 6px 0 var(--clay-d),0 9px 14px rgba(60,30,15,.25)}
+.tile:hover .ac{fill:var(--glow)}
+.tile:active{transform:translate(var(--x),calc(var(--y) + 2px));box-shadow:inset 0 0 0 2px var(--clay-d),0 1px 0 var(--clay-d)}
+.tile.on{background:#FFE3CF}
+.tile .num{font:800 14px/1 ui-monospace,Menlo,monospace;letter-spacing:-.5px}
+.tile .emo{font-size:20px;line-height:1}
+@keyframes eject{from{transform:translate(var(--ox),var(--oy)) scale(.2);opacity:0}}
+#toolRing.out .tile{animation:suck .16s steps(3,end) forwards}
+@keyframes suck{to{transform:translate(var(--ox),var(--oy)) scale(.2);opacity:0}}
+#tip{position:absolute;left:0;top:0;padding:3px 8px;border-radius:6px;background:#2b2520;color:#fff;
+  font:600 11px/16px -apple-system,"PingFang SC",sans-serif;white-space:nowrap;pointer-events:none;
+  transform:translate(calc(var(--x) - 50%),calc(var(--y) - 46px));animation:tipin .15s steps(2,end)}
+@keyframes tipin{from{opacity:0}}
+#tip.l{transform:translate(calc(var(--x) - 19px),calc(var(--y) - 46px))}
+#tip::after{content:'';position:absolute;left:calc(50% - 3px);bottom:-3px;width:6px;height:3px;background:#2b2520}
+#tip.l::after{left:16px}
+.ringing #bubble,.ringing #timer{visibility:hidden}
+#pet.menu .arm-l{transform:rotate(30deg)} #pet.menu .arm-r{transform:rotate(-30deg)}
+#pet.menu .led{animation-duration:.25s}
+
+/* ---- 藏起来：躲在屏幕边上，只露两只小手 ---- */
+#peek{position:fixed;right:0;bottom:0;width:40px;height:60px;cursor:pointer}
+#peek.left{right:auto;left:0;transform:scaleX(-1)}
+#peek svg{width:40px;height:60px;overflow:hidden;shape-rendering:crispEdges}
+.peeking #pet,.peeking #bubble,.peeking #panel,.peeking #timer,.peeking #toolRing{display:none!important}
+#pkBody{animation:pkpeek 11s steps(1,end) infinite}
+@keyframes pkpeek{0%,86%{transform:none}88%,96%{transform:translateX(-6px)}}
+.pk-hand{animation:drum 5s steps(1,end) infinite}
+.pk-hand.h2{animation-delay:.12s}
+@keyframes drum{0%,82%{transform:none}84%,88%{transform:translateX(-3px)}86%,90%{transform:none}}
+.pk-eye{fill:var(--face);animation:blink 3.2s steps(1,end) infinite;transform-box:fill-box;transform-origin:center}
+#peek:hover #pkBody{animation:none;transform:translateX(-12px)}
+#peek:hover .pk-hand{animation:pkwave .36s steps(1,end) infinite}
+#peek:hover .pk-hand.h2{animation-delay:.18s}
+@keyframes pkwave{50%{transform:translateY(-3px)}}
+#pkBang{display:none;fill:var(--clay-d)}
+#peek.alert #pkBang{display:inline;animation:led .5s steps(1,end) infinite}
+#peek.alert .pk-hand{animation:pkwave .3s steps(1,end) infinite}
+#peek.alert .pk-hand.h2{animation-delay:.15s}
+#peek.alert #pkBody{animation:none;transform:translateX(-6px)}
+</style>
+</head>
+<body>
+
+<div id="panel" hidden>
+  <header>
+    <div class="title"><b>✳︎</b><span id="panelTitle">今日工作</span><span id="todayMood"></span></div>
+    <div>
+      <button class="icon-btn" id="wardBtn" title="装扮" data-en-title="Outfits">👕</button>
+      <button class="icon-btn" id="gear" title="设置" data-en-title="Settings">⚙︎</button>
+      <button class="icon-btn" id="close" title="收起 (Esc)" data-en-title="Close (Esc)">×</button>
+    </div>
+  </header>
+  <div id="summary">
+    <div id="ring"><span id="ringText">0%</span></div>
+    <div style="min-width:0;flex:1"><div id="sumText"></div><div id="nextMtg"></div><div id="say"></div><div id="sayActs" class="acts" hidden></div></div>
+  </div>
+
+  <div id="taskView" style="display:contents">
+    <ul id="list"></ul>
+    <form id="add" autocomplete="off">
+      <input id="newTitle" placeholder="添加任务，回车保存" data-en-ph="Add a task, press Enter" maxlength="80">
+      <div class="row">
+        <input id="newDue" type="datetime-local" title="截止时间（可选）" data-en-title="Due (optional)">
+        <button class="add-btn" type="submit" data-en="Add">添加</button>
+      </div>
+      <div class="chips">
+        <button type="button" class="chip" data-due="1h" data-en="In 1 hour">1 小时后</button>
+        <button type="button" class="chip" data-due="18" data-en="Today 18:00">今天 18:00</button>
+        <button type="button" class="chip" data-due="tomorrow" data-en="Tomorrow 10:00">明天 10:00</button>
+        <button type="button" class="chip" data-due="" data-en="No due date">不设截止</button>
+      </div>
+    </form>
+    <footer>
+      <button class="link strong" id="sumNow" data-en="✍️ Summarize today">✍️ 总结今天到打卡</button>
+      <button class="link" id="focusBtn" data-en="🎧 Focus 25 min">🎧 专注 25 分钟</button>
+      <button class="link" id="clearDone" data-en="Clear done">清除已完成</button>
+    </footer>
+  </div>
+
+  <div id="wardrobe" hidden>
+    <div class="wallet"><span data-en="Parts ⚙">零件 ⚙</span><b id="parts">0</b></div>
+    <div class="hint" data-en="Finish a task +3 · Focus round +2 · Take a break +1 · Mood check-in +1 · Daily summary +5">完成任务 +3 · 专注一轮 +2 · 起来活动 +1 · 心情签到 +1 · 打卡总结 +5</div>
+    <div class="items" id="items"></div>
+  </div>
+
+  <div id="settings" hidden>
+    <div class="set"><span>语言 / Language</span>
+      <select id="lang"><option value="auto">跟随系统 / Auto</option><option value="zh">中文</option><option value="en">English</option></select></div>
+    <div class="set"><span data-en="What should I call you">怎么称呼你</span><input type="text" id="nickname" maxlength="12" placeholder="比如 小张 / 老板" data-en-ph="e.g. Sam / Boss"></div>
+    <div class="chips" id="nickChips"></div>
+    <div class="set"><span data-en="Pet's name">给它起个名字</span><input type="text" id="petName" maxlength="12" placeholder="Claude"></div>
+    <div class="set"><span data-en="Color">颜色</span><div class="swatches" id="swatches"></div></div>
+    <div class="set"><span data-en="Look">形态</span>
+      <div class="seg" id="skinSeg"><button data-skin="bot" data-en="Pixel bot">像素机器人</button><button data-skin="spark" data-en="Spark">星芒</button></div></div>
+    <div class="set"><span data-en="Break reminder (water / walk / stretch)">久坐提醒（喝水 / 走动 / 伸展）</span>
+      <select id="breakEvery"><option value="30" data-en="Every 30 min">每 30 分钟</option><option value="45" data-en="Every 45 min">每 45 分钟</option><option value="60" data-en="Every 60 min">每 60 分钟</option><option value="90" data-en="Every 90 min">每 90 分钟</option><option value="0" data-en="Off">关闭</option></select></div>
+    <div class="set"><span data-en="Lunch reminder">午饭提醒</span><input type="time" id="lunchAt"></div>
+    <div class="set"><span data-en="End-of-day summary">打卡总结提醒</span><input type="time" id="summaryAt"></div>
+    <div class="set"><span data-en="Meeting reminder (Mac Calendar)">会议提醒（读取 Mac 日历）</span>
+      <select id="meetLead"><option value="5" data-en="5 min before">提前 5 分钟</option><option value="10" data-en="10 min before">提前 10 分钟</option><option value="15" data-en="15 min before">提前 15 分钟</option><option value="0" data-en="Off">关闭</option></select></div>
+    <div class="hint" id="calHint"></div>
+    <div class="set"><span data-en="Wander around the screen">自己在屏幕上散步</span>
+      <select id="wander"><option value="on" data-en="On">开</option><option value="off" data-en="Off">关</option></select></div>
+    <div class="set"><span data-en="Watch Claude Code status">感知 Claude Code 状态</span>
+      <select id="ccAware"><option value="on" data-en="On">开</option><option value="off" data-en="Off">关</option></select></div>
+    <div class="set"><span data-en="Progress check-ins">任务进度播报</span>
+      <select id="interval"><option value="30" data-en="Every 30 min">每 30 分钟</option><option value="60" data-en="Every hour">每 1 小时</option><option value="120" data-en="Every 2 hours">每 2 小时</option><option value="0" data-en="Off">关闭</option></select></div>
+    <div class="set"><span data-en="Sound">提示音</span>
+      <select id="sound"><option value="on" data-en="On">开</option><option value="urgent" data-en="Urgent only">只在紧急时</option><option value="off" data-en="Off">关</option></select></div>
+    <div class="set"><span data-en="Mood, last 7 days">最近 7 天心情</span><div class="moods" id="moodStrip"></div></div>
+    <div class="hint" data-en="The break timer only counts time you're at the computer: 3+ minutes away from keyboard and mouse counts as a break, and the timer restarts.">久坐计时只算你在用电脑的时间：离开键盘鼠标超过 3 分钟，就当你已经起来活动过了，重新计时。</div>
+    <div class="set"><span data-en="Summary runs in folder">总结在哪个文件夹里跑</span><input type="text" id="summaryDir" placeholder="~" data-en-title="e.g. ~/Documents/my-project" title="比如 ~/Documents/my-project"></div>
+    <div class="set-actions">
+      <button class="primary" id="sumNow2" data-en="✍️ Summarize today now">✍️ 现在总结今天</button>
+      <button id="editPrompt" data-en="Edit summary prompt">编辑总结指令</button>
+    </div>
+  </div>
+</div>
+
+<div id="timer" hidden title="点我查看 / 结束专注" data-en-title="Click to view / stop focus"></div>
+
+<div id="peek" hidden title="点我出来" data-en-title="Click to bring me back">
+  <svg viewBox="0 0 40 60">
+    <g id="pkBody">
+      <rect class="c-clay" x="33" y="6" width="36" height="48"/>
+      <rect class="pk-eye" x="42" y="18" width="3" height="6"/>
+      <g class="pk-hand h1"><rect class="c-clay" x="27" y="15" width="6" height="9"/><rect class="c-clayd" x="24" y="15" width="3" height="3"/><rect class="c-clayd" x="24" y="21" width="3" height="3"/></g>
+      <g class="pk-hand h2"><rect class="c-clay" x="27" y="36" width="6" height="9"/><rect class="c-clayd" x="24" y="36" width="3" height="3"/><rect class="c-clayd" x="24" y="42" width="3" height="3"/></g>
+    </g>
+    <g id="pkBang"><rect x="15" y="21" width="3" height="9"/><rect x="15" y="33" width="3" height="3"/></g>
+  </svg>
+</div>
+<div id="toolRing" hidden><div id="hub"></div></div>
+<div id="bubble" hidden><div id="bubbleText"></div><div id="bubbleActs" class="acts" hidden></div></div>
+
+<div id="pet" class="skin-bot st-idle face-idle" title="点身体打开面板 · 来回摸头 · 拍拍手和脚 · 拖动换位置 · 右键菜单" data-en-title="Click body: panel · Rub head: pat · Tap hands & feet · Drag to move · Right-click: menu">
+  <svg id="body" viewBox="-60 -60 120 120" aria-hidden="true">
+    <!-- ===== 星芒 ===== -->
+    <g id="spark">
+      <g id="rays"></g>
+      <circle class="core" r="32"/>
+      <g class="gaze"><g class="look">
+        <g class="e-open">
+          <ellipse class="eye" cx="-11" cy="-3" rx="4.3" ry="5.8"/><ellipse class="eye" cx="11" cy="-3" rx="4.3" ry="5.8"/>
+          <circle class="eye-hl" cx="-9.6" cy="-5.4" r="1.5"/><circle class="eye-hl" cx="12.4" cy="-5.4" r="1.5"/>
+        </g>
+        <g class="e-happy"><path d="M-15 -1 Q-11 -8 -7 -1"/><path d="M7 -1 Q11 -8 15 -1"/></g>
+        <g class="e-sleep"><path d="M-15 -3 Q-11 1 -7 -3"/><path d="M7 -3 Q11 1 15 -3"/></g>
+        <g class="e-brow"><path d="M-16 -11 L-7 -14"/><path d="M16 -11 L7 -14"/></g>
+        <g class="e-dizzy"><path d="M-15 -7 L-7 1 M-15 1 L-7 -7"/><path d="M7 -7 L15 1 M7 1 L15 -7"/></g>
+      </g></g>
+      <ellipse class="blush" cx="-19" cy="8" rx="5" ry="3"/><ellipse class="blush" cx="19" cy="8" rx="5" ry="3"/>
+      <path class="mouth m-idle" d="M-5 9 Q0 14 5 9"/>
+      <path class="mouth m-happy" d="M-7 8 Q0 18 7 8 Z"/>
+      <path class="mouth m-worried" d="M-5 13 Q0 8.5 5 13"/>
+      <ellipse class="mouth m-talk" cx="0" cy="11" rx="3.6" ry="3.2"/>
+      <ellipse class="mouth m-sleep" cx="0" cy="11" rx="2" ry="1.8" style="stroke-width:2"/>
+      <path class="sweat" d="M26 -22 Q31 -13 26 -10 Q21 -13 26 -22 Z"/>
+    </g>
+
+    <!-- ===== 像素小螃蟹机器人（5 单位一格）===== -->
+    <g id="bot" shape-rendering="crispEdges">
+      <g class="legs">
+        <rect class="leg leg-a c-clay" x="-27.5" y="33" width="5" height="15"/>
+        <rect class="leg leg-b c-clay" x="-17.5" y="33" width="5" height="15"/>
+        <rect class="leg leg-a c-clay" x="12.5" y="33" width="5" height="15"/>
+        <rect class="leg leg-b c-clay" x="22.5" y="33" width="5" height="15"/>
+      </g>
+      <g class="head">
+        <rect class="arm arm-l c-clay" x="-42.5" y="3" width="10" height="15"/>
+        <rect class="arm arm-r c-clay" x="32.5" y="3" width="10" height="15"/>
+        <rect class="c-clay" x="-32.5" y="-12" width="65" height="45"/>
+        <g class="gaze"><g class="look">
+          <g class="e-open dark-f"><rect x="-22.5" y="-4" width="5" height="6"/><rect x="17.5" y="-4" width="5" height="6"/></g>
+          <g class="e-happy dark-s"><path d="M-24 2 L-20 -3 L-16 2"/><path d="M16 2 L20 -3 L24 2"/></g>
+          <g class="e-sleep dark-f"><rect x="-24" y="0" width="8" height="2.5"/><rect x="16" y="0" width="8" height="2.5"/></g>
+          <g class="e-brow dark-s"><path d="M-26 -6 L-17 -9"/><path d="M26 -6 L17 -9"/></g>
+          <g class="e-dizzy dark-s"><path d="M-24 -4 L-17 3 M-24 3 L-17 -4"/><path d="M17 -4 L24 3 M17 3 L24 -4"/></g>
+        </g></g>
+        <g class="cheek"><rect x="-29" y="6" width="6" height="3"/><rect x="23" y="6" width="6" height="3"/></g>
+        <path class="m-happy dark-s" d="M-4 8 L-2 10 L2 10 L4 8"/>
+        <rect class="m-talk dark-f" x="-3" y="7" width="6" height="4"/>
+        <path class="m-worried dark-s" d="M-4 11 L-2 9 L2 9 L4 11"/>
+        <g class="sweat"><rect x="34" y="-22" width="4" height="4"/><rect x="32" y="-18" width="8" height="6"/></g>
+      </g>
+    </g>
+
+    <!-- ===== 装扮（按机器人的坐标画，星芒形态用 CSS 平移缩放） ===== -->
+    <g id="acc" shape-rendering="crispEdges">
+      <g class="slot-hat">
+        <g class="acc acc-sprout"><rect fill="#5a9a4a" x="-1" y="-20" width="2" height="8"/><rect fill="#7fc06a" x="-8" y="-24" width="7" height="4"/><rect fill="#7fc06a" x="1" y="-27" width="7" height="4"/></g>
+        <g class="acc acc-antenna"><rect class="c-metald" x="-1" y="-24" width="2" height="12"/><rect class="led" x="-3.5" y="-30" width="7" height="6"/></g>
+        <g class="acc acc-party"><g transform="rotate(-12 0 -12)"><rect fill="#6FA8DC" x="-10" y="-16" width="20" height="4"/><rect fill="#F2C14E" x="-8" y="-20" width="16" height="4"/><rect fill="#6FA8DC" x="-6" y="-24" width="12" height="4"/><rect fill="#F2C14E" x="-4" y="-28" width="8" height="4"/><rect fill="#fff" x="-2.5" y="-32" width="5" height="4"/></g></g>
+        <g class="acc acc-santa"><rect fill="#d6402f" x="-11" y="-22" width="22" height="7"/><rect fill="#d6402f" x="-5" y="-27" width="14" height="5"/><rect fill="#d6402f" x="6" y="-30" width="8" height="4"/><rect fill="#fff" x="13" y="-31" width="5" height="5"/><rect fill="#fff" x="-14" y="-16" width="28" height="5"/></g>
+        <g class="acc acc-crown"><rect fill="#F2C14E" x="-12" y="-18" width="24" height="6"/><rect fill="#F2C14E" x="-12" y="-24" width="4" height="6"/><rect fill="#F2C14E" x="-2" y="-26" width="4" height="8"/><rect fill="#F2C14E" x="8" y="-24" width="4" height="6"/><rect fill="#d6402f" x="-1.5" y="-16.5" width="3" height="3"/></g>
+      </g>
+      <g class="slot-face">
+        <g class="acc acc-shades"><rect fill="#141414" x="-28" y="-5" width="13" height="8"/><rect fill="#141414" x="15" y="-5" width="13" height="8"/><rect fill="#141414" x="-15" y="-4" width="30" height="2"/><rect fill="#fff" x="-26" y="-4" width="3" height="2"/><rect fill="#fff" x="17" y="-4" width="3" height="2"/></g>
+      </g>
+      <g class="slot-neck">
+        <g class="acc acc-bowtie"><rect fill="#c8433a" x="-11" y="13" width="7" height="10"/><rect fill="#c8433a" x="4" y="13" width="7" height="10"/><rect fill="#9b2f28" x="-4" y="15" width="8" height="6"/></g>
+        <g class="acc acc-scarf"><rect fill="#6FA8DC" x="-30" y="12" width="60" height="7"/><rect fill="#4f86b8" x="-30" y="15" width="60" height="2"/><rect fill="#6FA8DC" x="14" y="19" width="7" height="12"/><rect fill="#4f86b8" x="14" y="27" width="7" height="2"/></g>
+      </g>
+    </g>
+
+    <!-- ===== 道具 ===== -->
+    <g id="props" shape-rendering="crispEdges">
+      <g class="p-laptop">
+        <rect class="c-metald" x="-25" y="9" width="50" height="27"/>
+        <rect class="c-metal" x="-23" y="11" width="46" height="23"/>
+        <rect class="c-clay" x="-3" y="19" width="6" height="6"/>
+        <rect class="c-metald" x="-30" y="36" width="60" height="4"/>
+      </g>
+      <g class="p-cup">
+        <rect class="cup" x="27" y="2" width="14" height="21"/>
+        <rect class="cup-in" x="29" y="4" width="10" height="17"/>
+        <rect class="water" x="29" y="8" width="10" height="13"/>
+        <rect class="cup" x="41" y="7" width="4" height="10"/>
+      </g>
+      <g class="p-bowl">
+        <g class="steam"><rect x="-8" y="10" width="2" height="5"/><rect x="0" y="6" width="2" height="5"/><rect x="7" y="10" width="2" height="5"/></g>
+        <rect class="stick" x="12" y="3" width="2" height="22" transform="rotate(18 13 14)"/>
+        <rect class="stick" x="16" y="3" width="2" height="22" transform="rotate(26 17 14)"/>
+        <rect class="rice" x="-14" y="20" width="28" height="6"/>
+        <rect class="bowl" x="-18" y="25" width="36" height="5"/>
+        <rect class="c-clay" x="-18" y="28" width="36" height="2"/>
+        <rect class="bowl" x="-15" y="30" width="30" height="5"/>
+        <rect class="bowl" x="-10" y="35" width="20" height="3"/>
+      </g>
+      <g class="p-board">
+        <rect class="wood" x="25" y="-6" width="22" height="31"/>
+        <rect class="paper" x="27" y="-2" width="18" height="25"/>
+        <rect class="c-metald" x="31" y="-9" width="10" height="5"/>
+        <rect class="ln l1" x="30" y="3" width="12" height="2"/>
+        <rect class="ln l2" x="30" y="8" width="12" height="2"/>
+        <rect class="ln l3" x="30" y="13" width="12" height="2"/>
+      </g>
+      <g class="p-phones">
+        <rect class="ph-band" x="-30" y="-22" width="60" height="4"/>
+        <rect class="ph-band" x="-34" y="-18" width="4" height="6"/>
+        <rect class="ph-band" x="30" y="-18" width="4" height="6"/>
+        <rect class="ph-cup" x="-40" y="-12" width="10" height="15"/>
+        <rect class="ph-cup" x="30" y="-12" width="10" height="15"/>
+        <rect class="ph-dot" x="-37" y="-7" width="4" height="4"/>
+        <rect class="ph-dot" x="33" y="-7" width="4" height="4"/>
+      </g>
+      <g class="p-gear"><g class="gear" id="gearTeeth"><circle r="7"/></g><circle r="2.5" fill="var(--screen)"/></g>
+    </g>
+  </svg>
+  <div id="zzz">z z</div>
+  <div id="beep">bip!</div>
+  <div id="bat"><i></i></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pet;
+const post = m => { try { bridge && bridge.postMessage(m) } catch (e) {} };
+
+const DEFAULTS = { skin: 'bot', interval: 60, breakEvery: 45, lunchAt: '12:00', summaryAt: '17:53', sound: 'on', meetLead: 5, ccAware: 'on', wander: 'on', lang: 'auto' };
+const S = { tasks: [], settings: { ...DEFAULTS }, daily: {}, moods: {} };
+let ringOpen = false, ringTimer = null;   // 右键工具环
+let peeking = null, peekPending = null;   // 藏在屏幕边上（'left' / 'right'）
+let panelOpen = false, settingsOpen = false, bubbleOn = false, bubbleTimer = null, temp = null, loaded = false;
+let bubbleHasActions = false, lastNudge = Date.now();
+// 久坐计时
+const AWAY = 180;                       // 离开超过 3 分钟 = 起来活动过
+let userIdle = 0, sitStart = Date.now(), awayStart = null, pendingBreak = false;
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const active = () => S.tasks.filter(t => !t.done);
+const dueMs = t => t.due ? Date.parse(t.due) : NaN;
+const dueKey = t => { const d = dueMs(t); return isNaN(d) ? Infinity : d; };
+const hour = () => new Date().getHours();
+const isNight = () => hour() >= 23 || hour() < 7;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+// 语言：settings.lang = auto / zh / en；auto 跟随系统（原生侧注入 window.SYS_LANG）
+let LANG = 'zh';
+const T = (zh, en) => LANG === 'en' ? en : zh;
+const resolveLang = () => { const v = (S.settings && S.settings.lang) || 'auto'; return v !== 'auto' ? v : /^zh/i.test(window.SYS_LANG || navigator.language || '') ? 'zh' : 'en'; };
+function applyLang() {
+  LANG = resolveLang();
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+  post({ type: 'lang', lang: LANG });
+  document.querySelectorAll('[data-en]').forEach(el => { if (el.dataset.zh == null) el.dataset.zh = el.textContent; el.textContent = LANG === 'en' ? el.dataset.en : el.dataset.zh; });
+  document.querySelectorAll('[data-en-title]').forEach(el => { if (el.dataset.zhTitle == null) el.dataset.zhTitle = el.title; el.title = LANG === 'en' ? el.dataset.enTitle : el.dataset.zhTitle; });
+  document.querySelectorAll('[data-en-ph]').forEach(el => { if (el.dataset.zhPh == null) el.dataset.zhPh = el.placeholder; el.placeholder = LANG === 'en' ? el.dataset.enPh : el.dataset.zhPh; });
+}
+// 称呼：nick() = 用户设置的称呼；callU() = 「小张，」这样的句首称呼；comma() = 「，小张」
+const nick = () => String(S.settings.nickname || '').trim();
+const callU = () => nick() ? nick() + T('，', ', ') : '';
+const comma = () => nick() ? T('，', ', ') + nick() : '';
+const you = () => nick() || T('你', 'you');
+const petName = () => String(S.settings.petName || '').trim() || 'Claude';
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const atToday = s => { const [h, m] = String(s || '').split(':').map(Number); const d = new Date(); d.setHours(h || 0, m || 0, 0, 0); return d.getTime(); };
+
+/* ---------- 构建图形 ---------- */
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const rays = $('#rays');
+  for (let i = 0; i < 12; i++) {
+    const len = i % 2 ? 19 : 27, r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', -5.5); r.setAttribute('y', -(26 + len));
+    r.setAttribute('width', 11); r.setAttribute('height', len + 6); r.setAttribute('rx', 5.5);
+    r.setAttribute('transform', `rotate(${i * 30})`);
+    rays.appendChild(r);
+  }
+  const gear = $('#gearTeeth');
+  for (let i = 0; i < 8; i++) {
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', -2); r.setAttribute('y', -10); r.setAttribute('width', 4); r.setAttribute('height', 5);
+    r.setAttribute('transform', `rotate(${i * 45})`);
+    gear.appendChild(r);
+  }
+})();
+
+/* ---------- 存储 ---------- */
+function save() {
+  post({ type: 'save', data: JSON.stringify({ version: 2, settings: S.settings, daily: S.daily, moods: S.moods, focus: S.focus || null, wardrobe: S.wardrobe, tasks: S.tasks }, null, 2) });
+  updateStatus();
+}
+function normalize(t) {
+  const progress = Math.max(0, Math.min(100, Math.round(+t.progress || 0)));
+  return { ...t, id: t.id || uid(), title: String(t.title || T('未命名任务', 'Untitled task')), progress,
+    due: t.due || null, done: !!t.done || progress >= 100, createdAt: t.createdAt || Date.now(), notified: t.notified || {} };
+}
+function seed() {
+  const now = Date.now();
+  S.tasks = [
+    { title: T('右键我试试变身', 'Right-click me to transform'), progress: 0 },
+    { title: T('添加今天的第一个任务', "Add today's first task"), progress: 30, due: new Date(now + 2 * 3600e3).toISOString() },
+    { title: T('把这条进度拖到 100%，看看庆祝动画', 'Drag this to 100% to see the party'), progress: 80 },
+  ].map(normalize);
+}
+function ensureDay() { if (!S.daily || S.daily.date !== todayKey()) { S.daily = { date: todayKey() }; save(); } }
+
+window.petLoad = data => {
+  if (data && data.settings) S.settings = { ...DEFAULTS, lang: 'zh', ...data.settings };   // 老用户之前一直是中文，不要突然变成英文；新装的跟随系统
+  applyLang(); applyColor();
+  if (data && Array.isArray(data.tasks)) {
+    S.tasks = data.tasks.map(normalize);
+    S.settings = { ...DEFAULTS, ...(data.settings ? { lang: 'zh' } : {}), ...(data.settings || {}) };
+    if (data.version !== 2) S.settings.interval = DEFAULTS.interval;   // v1 升级：进度播报改为 1 小时，避免和久坐提醒挤在一起
+    S.daily = data.daily || {};
+    S.moods = data.moods || {};
+    S.focus = data.focus || null;
+    S.wardrobe = { ...WARDROBE0, ...(data.wardrobe || {}) };
+  } else if (!loaded) { seed(); }
+  ensureDay();
+  setSkin(S.settings.skin);
+  syncSettingsUI(); renderMoods(); applyOutfit();
+  render(); refreshMood();
+  updateStatus();
+  if (!loaded) {
+    loaded = true;
+    if (!data) save();
+    setTimeout(() => { if (S.daily.greeted) say(T('我回来啦 ✳︎', "I'm back ✳︎"), { state: 'happy', face: 'happy', ms: 3000 }); else tick(); }, 800);
+  }
+};
+
+/* ---------- 形态 & 心情 ---------- */
+function setCls(prefix, val) {
+  const p = $('#pet');
+  [...p.classList].filter(c => c.startsWith(prefix)).forEach(c => p.classList.remove(c));
+  if (val) p.classList.add(prefix + val);
+}
+function setSkin(s) { S.settings.skin = s === 'spark' ? 'spark' : 'bot'; setCls('skin-', S.settings.skin); syncSettingsUI(); }
+function morph() {
+  const p = $('#pet'); p.classList.add('morph');
+  setTimeout(() => { setSkin(S.settings.skin === 'bot' ? 'spark' : 'bot'); save(); }, 300);
+  setTimeout(() => p.classList.remove('morph'), 650);
+}
+
+function ambient() {
+  const now = Date.now(), ccOn = S.settings.ccAware !== 'off';
+  if (focusing()) return ['focus', 'idle'];
+  if (isNight() && !panelOpen) return ['sleep', 'sleep'];
+  if (inMeeting()) return ['meeting', 'idle'];
+  if (userIdle >= AWAY && !panelOpen) return ['sleep', 'sleep'];          // 你离开了，它也打个盹
+  if (active().some(t => dueMs(t) < now)) return ['idle', 'worried'];
+  if (ccOn && ccWaiting()) return ['idle', 'talk'];
+  if (ccOn && ccWorking()) return ['think', 'idle'];                     // Claude Code 在干活：转齿轮
+  if (active().length && userIdle < 60 && hour() >= 9 && hour() < 19) return ['work', 'idle'];
+  return ['idle', 'idle'];
+}
+function apply(state, face) { setCls('st-', state); setCls('face-', face); }
+function refreshMood() {
+  const now = Date.now(), a = active();
+  $('#pet').classList.toggle('hot', isHot());
+  $('#pet').classList.toggle('lowbat', isLowBat());
+  setCls('chest-', a.some(t => dueMs(t) < now) ? 'alert' : a.some(t => dueMs(t) - now < 3600e3) ? 'busy' : '');
+  if (!temp) apply(...ambient());
+}
+
+/* ---------- 气泡 ---------- */
+function playSound(urgent) {
+  const m = S.settings.sound;
+  if (m === 'off' || (m === 'urgent' && !urgent)) return;
+  post({ type: 'sound', name: urgent ? 'Glass' : 'Tink' });
+}
+function renderActs(box, actions) {
+  box.textContent = '';
+  for (const a of actions) {
+    const b = document.createElement('button');
+    b.className = 'act' + (a.primary ? ' primary' : '');
+    b.textContent = a.label;
+    b.onclick = e => { e.stopPropagation(); hideBubble(); $('#sayActs').hidden = true; a.fn && a.fn(); };
+    box.appendChild(b);
+  }
+  box.hidden = !actions.length;
+}
+// 躲在边上时：重要的提醒先存着，手手挥起来；点出来后再说
+function say(text, opts = {}) {
+  if (peeking) {
+    if (opts.urgent || (opts.actions && opts.actions.length)) {
+      peekPending = { text, opts, at: Date.now() };
+      $('#peek').classList.add('alert');
+      playSound(!!opts.urgent);
+    }
+    return;
+  }
+  sayNow(text, opts);
+}
+function sayNow(text, { state = 'idle', face = 'talk', urgent = false, ms, actions = [], sound } = {}) {
+  ms = ms || (actions.length ? 15 * 60e3 : urgent ? 20000 : 7000);
+  if (walking) post({ type: 'stopWalk' });
+  temp = { state, face }; apply(urgent ? 'alert' : state, face);
+  if (urgent) setTimeout(() => { if (temp && temp.state === state) apply(state, face); }, 2500);
+  if (sound !== false && (urgent || actions.length || sound)) playSound(urgent);
+  $('#say').textContent = text;
+  renderActs($('#sayActs'), actions);
+  bubbleHasActions = actions.length > 0;
+  if (!panelOpen) {
+    $('#bubbleText').textContent = text;
+    renderActs($('#bubbleActs'), actions);
+    $('#bubble').classList.toggle('urgent', urgent || actions.length > 0);
+    $('#bubble').hidden = false; bubbleOn = true;
+    fit();
+  }
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(hideBubble, ms);
+}
+function hideBubble() {
+  clearTimeout(bubbleTimer);
+  $('#bubble').hidden = true; bubbleOn = false; bubbleHasActions = false; temp = null;
+  refreshMood(); fit();
+}
+function fit() {
+  if (peeking) return;
+  let w = 150, h = 140;
+  if (ringOpen) { w = 250; h = 270; }
+  else if (panelOpen) { w = 360; h = Math.min(640, (screen.availHeight || 800) - 20); }
+  else if (bubbleOn) { w = 280; h = Math.max(140, 134 + $('#bubble').offsetHeight + 10); }
+  post({ type: 'resize', w, h });
+}
+function celebrate() {
+  const b = $('#pet').getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  const colors = ['#D97757', '#E8A87C', '#F2C14E', '#7FB685', '#6FA8DC'];
+  for (let i = 0; i < 24; i++) {
+    const c = document.createElement('i'), a = Math.random() * Math.PI * 2, r = 40 + Math.random() * 45;
+    c.className = 'confetti';
+    c.style.left = cx + 'px'; c.style.top = cy + 'px'; c.style.background = colors[i % colors.length];
+    c.style.setProperty('--x', Math.cos(a) * r + 'px');
+    c.style.setProperty('--y', Math.sin(a) * r - 25 + 'px');
+    c.style.setProperty('--r', (Math.round(Math.random() * 8) * 45) + 'deg');
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 1300);
+  }
+}
+
+/* ---------- 小动作：机械感的发呆 ---------- */
+(function scheduleBit() {
+  setTimeout(() => {
+    const p = $('#pet');
+    if (!temp && !p.classList.contains('st-sleep')) {
+      const b = pick(['look', 'look', 'tilt', 'beep']);
+      p.classList.add('bit-' + b);
+      setTimeout(() => p.classList.remove('bit-' + b), 2000);
+    }
+    scheduleBit();
+  }, 10000 + Math.random() * 20000);
+})();
+
+/* ---------- 一天的节奏 ---------- */
+function focusTask() { return [...active()].sort((a, b) => (dueKey(a) - dueKey(b)) || (a.progress - b.progress))[0]; }
+
+const MOODS = { good: { e: '😄', get l() { return T('不错', 'Good'); } }, ok: { e: '😐', get l() { return T('一般', 'Okay'); } }, tired: { e: '😮‍💨', get l() { return T('有点累', 'Tired'); } } };
+const keyOf = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+function taskLine() {
+  const n = active().length, t = focusTask();
+  return n ? T(`今天有 ${n} 个任务，最要紧的是「${t.title}」${t.due ? `（${fmtDue(t)}）` : ''}`, `${n} task${n > 1 ? 's' : ''} today. Top priority: "${t.title}"${t.due ? ` (${fmtDue(t)})` : ''}`) : T('今天还没有任务，先列一下要做什么？', "No tasks yet today. Want to jot down what you'll do?");
+}
+function askName() {
+  if (nick()) return;
+  say(T(`初次见面，我是 ${petName()} ✳︎ 以后我该怎么称呼你？`, `Nice to meet you, I'm ${petName()} ✳︎ What should I call you?`), { state: 'happy', face: 'happy', ms: 10 * 60e3, sound: true, actions: [
+    { label: T('告诉你', 'Tell you'), primary: true, fn: () => { window.openPanel(); showView('settings'); setTimeout(() => $('#nickname').focus(), 60); } },
+    { label: T('叫「你」就好', '"You" is fine') },
+  ] });
+}
+function morning() {
+  const h = hour();
+  const hi = (h < 11 ? T('早上好', 'Good morning') : h < 14 ? T('中午好', 'Hi') : h < 18 ? T('下午好', 'Good afternoon') : T('晚上好', 'Good evening')) + comma() + (h < 11 ? T('！☀️ ', '! ☀️ ') : T('！', '! '));
+  if (S.moods[todayKey()]) return say(hi + taskLine(), { state: 'happy', face: 'happy', ms: 10000, sound: true,
+    actions: [{ label: active().length ? T('看看任务', 'See tasks') : T('添加任务', 'Add a task'), primary: true, fn: () => window.openPanel() }] });
+  say(hi + T('今天心情怎么样？', 'How are you feeling today?'), { state: 'happy', face: 'happy', ms: 10 * 60e3, sound: true,
+    actions: Object.entries(MOODS).map(([k, m]) => ({ label: `${m.e} ${m.l}`, primary: k === 'good', fn: () => recordMood(k) })) });
+}
+function recordMood(k) {
+  if (!S.daily.moodRewarded) { S.daily.moodRewarded = true; earn(1); }
+  S.moods[todayKey()] = k;
+  const keys = Object.keys(S.moods).sort((a, b) => new Date(a) - new Date(b));
+  while (keys.length > 60) delete S.moods[keys.shift()];
+  save(); renderMoods();
+  const lead = k === 'good' ? T('太好了！趁状态好冲一波 💪 ', "Great! Let's ride that energy 💪 ") : k === 'ok' ? T('嗯嗯，平平稳稳也很好。', 'Steady is good too. ') : T(`辛苦啦${comma()}…今天慢慢来，我会每 30 分钟提醒你歇一下 ☕️ `, `Hang in there${comma()}… take it easy today, I'll remind you to rest every 30 min ☕️ `);
+  say(lead + taskLine(), { state: k === 'tired' ? 'idle' : 'happy', face: k === 'tired' ? 'talk' : 'happy', ms: 15000,
+    actions: [{ label: active().length ? T('看看任务', 'See tasks') : T('添加任务', 'Add a task'), primary: true, fn: () => window.openPanel() }] });
+}
+function renderMoods() {
+  const box = $('#moodStrip'); box.textContent = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const m = MOODS[S.moods[keyOf(d)]], sp = document.createElement('span');
+    sp.textContent = m ? m.e : '·'; if (!m) sp.className = 'none';
+    sp.title = `${d.getMonth() + 1}/${d.getDate()}${m ? ' ' + m.l : ''}`;
+    box.appendChild(sp);
+  }
+  const t = MOODS[S.moods[todayKey()]];
+  $('#todayMood').textContent = t ? t.e : '';
+}
+
+/* ---------- 专注（番茄钟） ---------- */
+const focusing = () => !!(S.focus && S.focus.until > Date.now());
+const fmtMS = ms => { const x = Math.max(0, Math.round(ms / 1000)); return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+function startFocus(mins = 25, task = null) {
+  const now = Date.now();
+  S.focus = { start: now, until: now + mins * 60e3, mins, taskId: task ? task.id : null };
+  delete S.daily.restUntil;
+  save(); if (panelOpen) closePanel(); hideBubble();
+  say(T(`开始专注 ${mins} 分钟${task ? `：「${task.title}」` : ''} 🎧 提醒我先帮你挡着`, `Focusing for ${mins} min${task ? `: "${task.title}"` : ''} 🎧 I'll hold the reminders`), { state: 'focus', face: 'happy', ms: 3500 });
+  updateTimer(); updateStatus();
+}
+function stopFocus(completed) {
+  const f = S.focus; if (!f) return;
+  S.focus = null;
+  const task = f.taskId && S.tasks.find(t => t.id === f.taskId && !t.done);
+  if (completed) {
+    S.daily.focusN = (S.daily.focusN || 0) + 1; S.daily.focusMin = (S.daily.focusMin || 0) + f.mins; earn(2);
+    save(); celebrate();
+    say(T(`${callU()}专注 ${f.mins} 分钟完成！🍅 今天第 ${S.daily.focusN} 个${task ? `，「${task.title}」进展如何？` : ''}`, `${f.mins} min focus done${comma()}! 🍅 #${S.daily.focusN} today${task ? `. How's "${task.title}" going?` : ''}`), {
+      state: 'happy', face: 'happy', sound: true, actions: [
+        { label: T('休息 5 分钟', 'Rest 5 min'), primary: true, fn: startRest },
+        { label: T('再来一轮', 'Another round'), fn: () => startFocus(f.mins, task) },
+        ...(task ? [{ label: T('更新进度', 'Update progress'), fn: () => window.openPanel() }] : []),
+      ] });
+  } else {
+    save();
+    say(T(`好，专注先到这里（坚持了 ${Math.round((Date.now() - f.start) / 60e3)} 分钟）`, `Okay, focus stopped (you lasted ${Math.round((Date.now() - f.start) / 60e3)} min)`), { state: 'idle', face: 'talk', ms: 3500 });
+  }
+  updateTimer(); updateStatus();
+}
+function startRest() {
+  S.daily.restUntil = Date.now() + 5 * 60e3; sitStart = Date.now(); save();
+  say(T('休息 5 分钟：喝口水、看看远处 💧', 'Rest 5 min: sip some water, look far away 💧'), { state: 'drink', face: 'happy', ms: 5000 });
+}
+function updateTimer() {
+  const el = $('#timer');
+  if (focusing()) { el.hidden = false; el.textContent = '🎧 ' + fmtMS(S.focus.until - Date.now()); }
+  else el.hidden = true;
+}
+setInterval(() => { if (S.focus) { if (Date.now() >= S.focus.until) stopFocus(true); else updateTimer(); } }, 1000);
+$('#timer').onclick = () => { if (focusing()) say(T(`还剩 ${fmtMS(S.focus.until - Date.now())}，要结束专注吗？`, `${fmtMS(S.focus.until - Date.now())} left. Stop focusing?`), { state: 'focus', face: 'talk', ms: 15000, sound: false,
+  actions: [{ label: T('继续专注', 'Keep going'), primary: true }, { label: T('结束', 'Stop'), fn: () => stopFocus(false) }] }); };
+$('#focusBtn').onclick = () => startFocus(25);
+
+/* ---------- 会议（原生侧读 Mac 日历，每 5 分钟推一次） ---------- */
+let meetings = [], calStatus = 'pending';
+window.petCal = (list, status) => { meetings = (Array.isArray(list) ? list : []).map(m => ({ ...m, title: m.title || T('（无标题）', '(No title)') })); calStatus = status; renderMeeting(); if (!temp) refreshMood(); };
+const inMeeting = () => { const now = Date.now(); return meetings.some(m => m.start <= now && now < m.end); };
+const clock = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function renderMeeting() {
+  const now = Date.now(), cur = meetings.find(m => m.start <= now && now < m.end), next = meetings.find(m => m.start > now);
+  $('#nextMtg').textContent = cur ? T(`🗓 会议中：「${cur.title}」到 ${clock(cur.end)}`, `🗓 In "${cur.title}" until ${clock(cur.end)}`) : next ? T(`🗓 下一个会议 ${clock(next.start)}「${next.title}」`, `🗓 Next meeting ${clock(next.start)} "${next.title}"`) : '';
+  const left = meetings.filter(m => m.start > now).length;
+  $('#calHint').textContent = calStatus === 'denied' ? T('日历权限没开：系统设置 → 隐私与安全性 → 日历，勾选 ClaudePet。', 'No calendar access: System Settings → Privacy & Security → Calendars, turn on ClaudePet.')
+    : calStatus === 'ok' ? T(`已连接 Mac 日历，接下来 14 小时有 ${left} 个会。用 Google 日历的话，在「系统设置 → 互联网账户」添加 Google 账户就能同步过来。`, `Connected to Mac Calendar: ${left} meeting${left === 1 ? '' : 's'} in the next 14 hours. For Google Calendar, add your Google account in System Settings → Internet Accounts.`)
+    : T('等待日历授权…', 'Waiting for calendar access…');
+}
+function meetingCheck(now) {
+  const lead = +S.settings.meetLead; if (!lead) return false;
+  S.daily.mtg = S.daily.mtg || {};
+  for (const m of meetings) {
+    const key = `${m.id}@${m.start}`;
+    if (S.daily.mtg[key] || m.start - now > lead * 60e3 || now >= m.start + 60e3) continue;
+    S.daily.mtg[key] = 1; save();
+    const mins = Math.round((m.start - now) / 60e3);
+    say(T(`${callU()}${mins > 0 ? `${mins} 分钟后` : '现在'}开会：「${m.title}」${m.loc ? ` · ${m.loc}` : ''}`, `${mins > 0 ? `Meeting in ${mins} min` : 'Meeting now'}${comma()}: "${m.title}"${m.loc ? ` · ${m.loc}` : ''}`), {
+      state: 'meeting', face: 'talk', urgent: true, actions: [
+        ...(m.link ? [{ label: T('打开会议链接', 'Join meeting'), primary: true, fn: () => post({ type: 'openURL', url: m.link }) }] : []),
+        { label: T('知道了', 'Got it'), primary: !m.link },
+      ] });
+    return true;
+  }
+  return false;
+}
+
+/* ---------- Claude Code 状态（hook 写文件，原生侧每 2 秒读一次） ---------- */
+let cc = [], ccPrev = {}, ccLoaded = false;
+const ccWorking = () => cc.some(x => x.state === 'working' && Date.now() / 1000 - x.ts < 1800);
+const ccWaiting = () => cc.some(x => x.state === 'waiting');
+const projName = p => String(p || '').split('/').filter(Boolean).pop() || '';
+window.petCC = list => {
+  cc = Array.isArray(list) ? list : [];
+  const next = {};
+  for (const x of cc) {
+    const p = ccPrev[x.sid];
+    next[x.sid] = { state: x.state, ts: x.ts, since: p && p.state === x.state ? p.since : x.ts };
+    if (!ccLoaded || S.settings.ccAware === 'off' || (p && p.ts === x.ts)) continue;
+    const at = projName(x.cwd) ? `（${projName(x.cwd)}）` : '';
+    if (x.state === 'waiting' && (!p || p.state !== 'waiting'))
+      react(T(`Claude Code 在等${you()}${/permission/i.test(x.message || '') ? '批准一个操作' : '看一下'}${at}`, `Claude Code needs ${you()}${/permission/i.test(x.message || '') ? ' to approve something' : ' to take a look'}${at}`), { state: 'happy', face: 'talk', ms: 15000, sound: true });
+    else if (x.state === 'done' && p && p.state === 'working' && x.ts - p.since >= 20)
+      react(T(`Claude Code 做完啦 ✅${at}`, `Claude Code is done ✅${at}`), { state: 'happy', face: 'happy', ms: 5000, sound: true });
+  }
+  ccPrev = next; ccLoaded = true;
+  if (!temp) refreshMood();
+};
+
+/* ---------- 散步 & 甩飞 ---------- */
+let walking = false, flying = false, lastWalk = Date.now();
+function maybeWalk() {
+  const now = Date.now();
+  if (S.settings.wander === 'off' || peeking || walking || flying || temp || panelOpen || bubbleOn || down) return;
+  if (focusing() || inMeeting() || isNight() || userIdle >= AWAY || now - lastWalk < 90e3 || Math.random() > 0.15) return;
+  lastWalk = now; walking = true;
+  temp = { state: 'walk', face: 'idle' }; apply('walk', 'idle');
+  post({ type: 'walk', dx: (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 180) });
+  if (!bridge) setTimeout(() => window.petWalkDone(), 3000);
+}
+window.petWalkDir = d => { setCls('dir-', d < 0 ? 'l' : 'r'); };
+window.petWalkDone = () => {
+  if (!walking) return;
+  walking = false; setCls('dir-', '');
+  if (temp && temp.state === 'walk') { temp = null; refreshMood(); }
+};
+window.petPhys = (kind, v = 0) => {
+  if (kind === 'fly') {
+    flying = true; walking = false; setCls('dir-', '');
+    if (bubbleOn) { $('#bubble').hidden = true; bubbleOn = false; clearTimeout(bubbleTimer); fit(); }
+    temp = { state: 'fly', face: 'happy' }; apply('fly', 'happy');
+  } else if (kind === 'land') {
+    flying = false; temp = null;
+    if (v > 1700) say(pick(T(['哎哟…摔晕了 @_@', '咚！眼前全是星星…'], ['Ouch… seeing stars @_@', 'Bonk! Everything is spinning…'])), { state: 'dizzy', face: 'dizzy', ms: 3000 });
+    else say(pick(T(['安全着陆！✳︎', '咻——稳稳落地', '好玩！再来一次！'], ['Safe landing! ✳︎', 'Whoosh, stuck the landing', 'Fun! Again!'])), { state: 'happy', face: 'happy', ms: 2500 });
+  }
+};
+
+/* ---------- 零件 & 装扮 ---------- */
+const WARDROBE0 = { parts: 5, owned: [], hat: null, face: null, neck: null };
+S.wardrobe = { ...WARDROBE0 };
+const SHOP = [
+  { id: 'sprout', slot: 'hat', get name() { return T('小草', 'sprout'); }, icon: '🌱', cost: 5 },
+  { id: 'antenna', slot: 'hat', get name() { return T('小天线', 'antenna'); }, icon: '📡', cost: 8 },
+  { id: 'bowtie', slot: 'neck', get name() { return T('领结', 'bow tie'); }, icon: '🎀', cost: 10 },
+  { id: 'party', slot: 'hat', get name() { return T('派对帽', 'party hat'); }, icon: '🎉', cost: 12 },
+  { id: 'shades', slot: 'face', get name() { return T('墨镜', 'shades'); }, icon: '🕶️', cost: 15 },
+  { id: 'scarf', slot: 'neck', get name() { return T('围巾', 'scarf'); }, icon: '🧣', cost: 15 },
+  { id: 'santa', slot: 'hat', get name() { return T('圣诞帽', 'Santa hat'); }, icon: '🎅', cost: 20 },
+  { id: 'crown', slot: 'hat', get name() { return T('王冠', 'crown'); }, icon: '👑', cost: 40 },
+];
+function floatText(text) {
+  const r = $('#pet').getBoundingClientRect(), g = document.createElement('i');
+  g.className = 'gain'; g.textContent = text;
+  g.style.left = (r.left + r.width / 2 + 14) + 'px'; g.style.top = (r.top + 18) + 'px';
+  document.body.appendChild(g); setTimeout(() => g.remove(), 1500);
+}
+function earn(n) {
+  S.wardrobe.parts += n; save();
+  floatText(`+${n} ⚙`);
+  if (view === 'wardrobe') renderWardrobe();
+}
+function applyOutfit() {
+  const W = S.wardrobe, on = [W.hat, W.face, W.neck].filter(Boolean);
+  const p = $('#pet');
+  [...p.classList].filter(c => c.startsWith('wear-')).forEach(c => p.classList.remove(c));
+  on.forEach(id => p.classList.add('wear-' + id));
+}
+function renderWardrobe() {
+  const W = S.wardrobe, box = $('#items'); box.textContent = '';
+  $('#parts').textContent = W.parts;
+  for (const it of SHOP) {
+    const owned = W.owned.includes(it.id), worn = W[it.slot] === it.id;
+    const b = document.createElement('button');
+    b.className = 'item' + (worn ? ' on' : '') + (!owned && W.parts < it.cost ? ' locked' : '');
+    b.innerHTML = '<span class="ic"></span><span><div class="nm"></div><div class="st"></div></span>';
+    b.querySelector('.ic').textContent = it.icon;
+    b.querySelector('.nm').textContent = it.name;
+    b.querySelector('.st').textContent = worn ? T('穿着中 · 点击脱下', 'Wearing · click to remove') : owned ? T('点击穿上', 'Click to wear') : W.parts >= it.cost ? T(`兑换 ${it.cost} ⚙`, `Buy ${it.cost} ⚙`) : T(`还差 ${it.cost - W.parts} ⚙`, `Need ${it.cost - W.parts} more ⚙`);
+    b.onclick = () => {
+      if (worn) { W[it.slot] = null; save(); applyOutfit(); renderWardrobe(); return; }
+      if (!owned) {
+        if (W.parts < it.cost) return;
+        W.parts -= it.cost; W.owned.push(it.id);
+      }
+      W[it.slot] = it.id; save(); applyOutfit(); renderWardrobe(); render();
+      const p = $('#pet'); p.classList.add('morph'); setTimeout(() => p.classList.remove('morph'), 650);
+      say(owned ? T(`换上「${it.name}」！`, `Wearing the ${it.name}!`) : T(`兑换了「${it.name}」！好看吗？✨`, `Got the ${it.name}! Looking good? ✨`), { state: 'happy', face: 'happy', ms: 3000 });
+    };
+    box.appendChild(b);
+  }
+}
+
+/* ---------- 免打扰、系统状态、菜单 ---------- */
+const muted = () => (S.settings.muteUntil || 0) > Date.now();
+function updateStatus() {
+  const n = active().length;
+  const f = focusing() ? ` 🎧${Math.ceil((S.focus.until - Date.now()) / 60e3)}m` : '';
+  post({ type: 'status', text: `${n || ''}${f}${muted() ? ' 🔕' : ''}`.trim(), color: petColor() });
+}
+
+let sys = { cpu: null, battery: null, charging: null }, hotSince = null;
+const isHot = () => !!hotSince && Date.now() - hotSince >= 45e3;
+const isLowBat = () => sys.battery != null && !sys.charging && sys.battery <= 20;
+// 原生侧每 15 秒报告 CPU 占用和电量（台式机 battery 为 null）
+window.petSys = d => {
+  const prev = sys, now = Date.now(); sys = d;
+  if (d.cpu != null && d.cpu >= 85) hotSince = hotSince || now; else hotSince = null;
+  if (isHot() && now - (S.daily.hotAt || 0) > 30 * 60e3 && !isNight()) {
+    S.daily.hotAt = now; save();
+    react(T(`好烫…CPU 跑到 ${Math.round(d.cpu)}% 了，是不是有程序卡住了？🥵`, `So hot… CPU is at ${Math.round(d.cpu)}%. Is something stuck? 🥵`), { state: 'idle', face: 'worried', ms: 6000 });
+  }
+  if (d.battery != null) {
+    if (d.charging) {
+      if (prev.charging === false) react(T('插上电了，好舒服～ 🔌', 'Plugged in, ahh that feels nice 🔌'), { state: 'happy', face: 'happy', ms: 3000 });
+      delete S.daily.batWarn;
+    } else {
+      for (const th of [20, 10]) if (d.battery <= th && (S.daily.batWarn || 101) > th) {
+        S.daily.batWarn = th; save();
+        react(T(`电量只剩 ${d.battery}% 了，快给我充个电吧 🔋`, `Battery at ${d.battery}%. Charge me up please 🔋`), { state: 'idle', face: 'worried', ms: 8000, sound: true });
+        break;
+      }
+    }
+  }
+  if (!temp) refreshMood();
+  else { $('#pet').classList.toggle('hot', isHot()); $('#pet').classList.toggle('lowbat', isLowBat()); }
+};
+
+window.petMenu = id => {
+  if (id === 'panel') return window.openPanel();
+  if (id === 'add') { window.openPanel(); showSettings(false); return setTimeout(() => $('#newTitle').focus(), 60); }
+  if (id === 'moved') { sitStart = Date.now(); return react(T('收到！久坐计时重新开始 ✳︎', 'Got it! Break timer restarted ✳︎'), { state: 'happy', face: 'happy', ms: 2500 }); }
+  if (id === 'mute') { S.settings.muteUntil = Date.now() + 3600e3; save(); updateStatus(); return react(T('好，接下来 1 小时我安静待着 🔕（截止提醒除外）', "Okay, I'll stay quiet for an hour 🔕 (except deadlines)"), { state: 'idle', face: 'idle', ms: 3500 }); }
+  if (id === 'unmute') { delete S.settings.muteUntil; save(); updateStatus(); return react(T('提醒恢复啦！', 'Reminders are back on!'), { state: 'happy', face: 'happy', ms: 2500 }); }
+  if (id.startsWith('mood:')) return recordMood(id.slice(5));
+  if (id === 'summary') return window.startSummary();
+  if (id === 'morph') return morph();
+  if (id === 'focus25') return startFocus(25);
+  if (id === 'focus50') return startFocus(50);
+  if (id === 'stopFocus') return stopFocus(false);
+};
+
+function lunchPrompt() {
+  S.daily.lunchSnooze = Date.now() + 15 * 60e3; save();
+  say(pick(T([`${callU()}午饭时间到！🍚 机器人要充电，你也去补充能量吧`, `${callU()}${S.settings.lunchAt} 啦，去吃饭吧，吃饱了下午才有电 🔋`], [`Lunch time${comma()}! 🍚 Robots recharge, and so should you`, `It's ${S.settings.lunchAt}${comma()}, go eat! A full tank powers the afternoon 🔋`])), {
+    state: 'eat', face: 'happy', actions: [
+      { label: T('去吃饭', 'Going!'), primary: true, fn: () => { S.daily.lunch = true; save(); say(T('好好吃饭，任务我帮你看着 👀', "Enjoy your meal, I'll watch the tasks 👀"), { state: 'eat', face: 'happy', ms: 4000 }); } },
+      { label: T('再等 15 分钟', 'In 15 min'), fn: () => { S.daily.lunchSnooze = Date.now() + 15 * 60e3; save(); } },
+    ] });
+}
+
+const BREAKS = [
+  { state: 'drink', text: m => T(`${callU()}已经连续坐了 ${m} 分钟啦，去接杯水吧 💧`, `You've been sitting ${m} min${comma()}. Go grab some water 💧`) },
+  { state: 'walk', text: m => T(`${callU()}坐了 ${m} 分钟了，起来走走，顺便上个厕所～`, `${m} min in the chair${comma()}. Time for a little walk～`) },
+  { state: 'stretch', text: m => T(`${callU()}检测到久坐 ${m} 分钟！请站起来伸个懒腰 🙆`, `Sitting detected: ${m} min! Stand up and stretch${comma()} 🙆`) },
+];
+function breakPrompt() {
+  const now = Date.now(), m = Math.round((now - sitStart) / 60e3), every = +S.settings.breakEvery;
+  const k = BREAKS[(S.daily.breakN = (S.daily.breakN || 0) + 1) % BREAKS.length]; save();
+  sitStart = now - Math.max(0, every - 10) * 60e3;          // 不理我的话，10 分钟后再提醒
+  say(k.text(m), { state: k.state, face: 'talk', actions: [
+    { label: T('去了！', 'On it!'), primary: true, fn: () => { sitStart = Date.now(); pendingBreak = true; earn(1); say(T('好耶，我在这儿等你回来 ✳︎', "Yay, I'll wait right here ✳︎"), { state: k.state, face: 'happy', ms: 5000 }); } },
+    { label: T('10 分钟后', 'In 10 min'), fn: () => { sitStart = Date.now() - Math.max(0, every - 10) * 60e3; } },
+  ] });
+}
+
+function summaryPrompt() {
+  S.daily.summarySnooze = Date.now() + 10 * 60e3; save();
+  const done = S.tasks.filter(t => t.done && t.doneAt && new Date(t.doneAt).toDateString() === new Date().toDateString()).length;
+  say(T(`${callU()}${S.settings.summaryAt} 了！今天完成了 ${done} 个任务，把今天的工作总结到打卡里吧 📋`, `It's ${S.settings.summaryAt}${comma()}! You finished ${done} task${done === 1 ? '' : 's'} today. Let's write up today's summary 📋`), {
+    state: 'summary', face: 'talk', urgent: true, actions: [
+      { label: T('✍️ 开始总结', '✍️ Start summary'), primary: true, fn: startSummary },
+      { label: T('10 分钟后', 'In 10 min'), fn: () => { S.daily.summarySnooze = Date.now() + 10 * 60e3; save(); } },
+      { label: T('今天跳过', 'Skip today'), fn: () => { S.daily.summary = 'skip'; save(); } },
+    ] });
+}
+window.startSummary = () => {
+  if (!S.daily.summaryRewarded) { S.daily.summaryRewarded = true; earn(5); }
+  S.daily.summary = 'done'; save();
+  post({ type: 'summary', lang: LANG, dir: S.settings.summaryDir || '' });
+  if (panelOpen) closePanel();
+  say(T('好，我叫 Claude 来整理今天的工作。终端里看一下草稿，确认后就会写进打卡 ✍️', "Okay, I'm asking Claude to write up your day. Check the draft in Terminal ✍️"), { state: 'think', face: 'idle', ms: 8000 });
+};
+
+function welcomeBack(awayMin) {
+  if (isNight()) return;
+  if (!S.daily.lunch && awayMin >= 20 && Date.now() >= atToday(S.settings.lunchAt) - 30 * 60e3 && hour() < 15) {
+    S.daily.lunch = true; save();
+    return say(T('吃饱了吗？下午继续冲 💪', 'All fueled up? Onward to the afternoon 💪'), { state: 'happy', face: 'happy', ms: 5000 });
+  }
+  if (pendingBreak) { pendingBreak = false; return say(pick(T([`欢迎回来${comma()}！充电完毕 🔋`, `${nick()}回来啦～ 继续加油`, '活动完了吗？我们接着干活！'], [`Welcome back${comma()}! Fully recharged 🔋`, `You're back${comma()}～ let's keep going`, 'Stretched out? Back to work!'])), { state: 'happy', face: 'happy', ms: 4000 }); }
+  if (awayMin >= 30) say(T(`${nick()}回来啦！刚才我帮你看着任务，一切正常 ✳︎`, `Welcome back${comma()}! I kept an eye on things, all good ✳︎`), { state: 'happy', face: 'happy', ms: 4000 });
+}
+
+// 原生侧每 15 秒报告一次「距离上次键盘/鼠标操作的秒数」
+window.petIdle = sec => {
+  userIdle = sec;
+  const now = Date.now();
+  if (sec >= AWAY) {
+    if (!awayStart) awayStart = now - sec * 1000;
+    sitStart = null;
+  } else if (sitStart === null) {
+    sitStart = now;
+    const awayMin = awayStart ? (now - awayStart) / 60e3 : 0;
+    awayStart = null;
+    welcomeBack(awayMin);
+  }
+  if (!temp) refreshMood();
+};
+
+function nudgeLine() {
+  const n = active().length, t = focusTask();
+  if (t.progress === 0) return pick(T([`「${t.title}」还没开始哦，先花 10 分钟起个头？`, `要不要先从「${t.title}」开始？开了头就好办啦`], [`"${t.title}" hasn't started yet. Give it 10 minutes?`, `How about starting "${t.title}"? Starting is the hardest part`]));
+  if (t.progress >= 70) return T(`「${t.title}」已经 ${t.progress}% 了，快到终点啦！`, `"${t.title}" is at ${t.progress}%, almost there!`);
+  return pick(T([`进度播报：还剩 ${n} 个任务，「${t.title}」现在 ${t.progress}%，再推进一点？`,
+    `「${t.title}」进行到 ${t.progress}% 了，我陪你继续～`], [`Check-in: ${n} task${n > 1 ? 's' : ''} left, "${t.title}" is at ${t.progress}%. Push a bit more?`, `"${t.title}" is at ${t.progress}%, I'm cheering you on～`]));
+}
+
+function tick() {
+  if (!loaded) return;
+  ensureDay();
+  const now = Date.now(), D = S.daily, present = userIdle < 120;
+  if (!(bubbleOn && bubbleHasActions)) {
+    // 0. 初次见面，问称呼（只问一次）
+    if (!S.settings.askedName && present && !isNight()) { S.settings.askedName = true; save(); return askName(); }
+    // 1. 早安
+    if (!D.greeted && present && hour() >= 6 && !isNight()) { D.greeted = true; save(); return morning(); }
+    // 2. 截止提醒
+    for (const t of active()) {
+      const d = dueMs(t); if (isNaN(d)) continue;
+      if (d < now && !t.notified.overdue) {
+        t.notified.overdue = t.notified.soon = true; save();
+        return say(T(`「${t.title}」已经过了截止时间…现在 ${t.progress}%，要调整一下计划吗？`, `"${t.title}" is past due… it's at ${t.progress}%. Adjust the plan?`), { state: 'idle', face: 'worried', urgent: true });
+      }
+      if (d >= now && d - now <= 3600e3 && !t.notified.soon) {
+        t.notified.soon = true; save();
+        return say(T(`⏰「${t.title}」还有 ${Math.max(1, Math.round((d - now) / 60e3))} 分钟到期，目前 ${t.progress}%`, `⏰ "${t.title}" is due in ${Math.max(1, Math.round((d - now) / 60e3))} min, now at ${t.progress}%`), { state: 'idle', face: 'worried', urgent: true });
+      }
+    }
+    // 2b. 会议
+    if (meetingCheck(now)) return;
+    // 2c. 休息结束
+    if (D.restUntil && now >= D.restUntil) {
+      delete D.restUntil; save();
+      return say(T('休息结束啦，回来继续吧 ✳︎', "Break's over, let's get back to it ✳︎"), { state: 'happy', face: 'happy', ms: 60e3,
+        actions: [{ label: T('再专注 25 分钟', 'Focus 25 more'), primary: true, fn: () => startFocus(25) }, { label: T('先不了', 'Not now') }] });
+    }
+    if (!muted() && !focusing() && !inMeeting()) {
+    // 3. 打卡总结
+    const sumAt = atToday(S.settings.summaryAt);
+    if (S.settings.summaryAt && present && !D.summary && now >= sumAt && now < sumAt + 5 * 3600e3 && now >= (D.summarySnooze || 0)) return summaryPrompt();
+    // 4. 午饭
+    const lunch = atToday(S.settings.lunchAt);
+    if (S.settings.lunchAt && present && !D.lunch && now >= lunch && now < lunch + 3 * 3600e3 && now >= (D.lunchSnooze || 0)) return lunchPrompt();
+    // 5. 久坐
+    let every = +S.settings.breakEvery;
+    if (every > 0 && S.moods[todayKey()] === 'tired') every = Math.min(every, 30);
+    if (every > 0 && sitStart && now - sitStart >= every * 60e3 && !isNight()) return breakPrompt();
+    // 6. 任务进度播报
+    const iv = +S.settings.interval;
+    if (iv > 0 && active().length && !isNight() && !panelOpen && !bubbleOn && now - lastNudge >= iv * 60e3) {
+      lastNudge = now; say(nudgeLine(), { state: 'idle', face: 'talk' });
+    }
+    }
+  }
+  if (panelOpen && !settingsOpen && !(document.activeElement && document.activeElement.isContentEditable)) render();
+  refreshMood(); updateStatus(); updateTimer(); renderMeeting();
+  maybeWalk();
+}
+setInterval(tick, 20e3);
+
+/* ---------- 任务面板 ---------- */
+function fmtDue(t) {
+  const d = dueMs(t); if (isNaN(d)) return T('无截止时间', 'No due date');
+  const dt = new Date(d), diff = d - Date.now();
+  const today = new Date(), tom = new Date(); tom.setDate(tom.getDate() + 1);
+  const same = (a, b) => a.toDateString() === b.toDateString();
+  const day = same(dt, today) ? T('今天', 'Today') : same(dt, tom) ? T('明天', 'Tomorrow') : T(`${dt.getMonth() + 1}月${dt.getDate()}日`, `${dt.getMonth() + 1}/${dt.getDate()}`);
+  const hm = String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+  let rel = '';
+  if (!t.done) {
+    if (diff < 0) rel = T(' · 已过期', ' · overdue');
+    else if (diff < 3600e3) rel = T(` · 剩 ${Math.max(1, Math.round(diff / 60e3))} 分钟`, ` · ${Math.max(1, Math.round(diff / 60e3))} min left`);
+    else if (diff < 86400e3) rel = T(` · 剩 ${Math.round(diff / 3600e3)} 小时`, ` · ${Math.round(diff / 3600e3)}h left`);
+  }
+  return `${day} ${hm}${rel}`;
+}
+
+function render() {
+  const list = $('#list'); list.textContent = '';
+  const now = Date.now();
+  const sorted = [...S.tasks].sort((a, b) => (a.done - b.done) || (dueKey(a) - dueKey(b)) || (a.createdAt - b.createdAt));
+  for (const t of sorted) {
+    const d = dueMs(t), li = document.createElement('li');
+    li.className = 'task' + (t.done ? ' done' : '') +
+      (!t.done && d < now ? ' overdue' : '') + (!t.done && d >= now && d - now < 3600e3 ? ' soon' : '');
+    li.innerHTML = `<button class="check" title="${T('标记完成', 'Mark done')}"></button>
+      <div class="main"><div class="t" title="${T('双击改名', 'Double-click to rename')}"></div>
+      <div class="meta"><span class="due"></span><span class="pct"></span></div>
+      <input type="range" min="0" max="100" step="5"></div>
+      <button class="fbtn" title="${T('专注这个任务 25 分钟', 'Focus on this for 25 min')}">🎧</button><button class="del" title="${T('删除', 'Delete')}">×</button>`;
+    const title = li.querySelector('.t'), pct = li.querySelector('.pct'), r = li.querySelector('input');
+    title.textContent = t.title;
+    li.querySelector('.due').textContent = fmtDue(t);
+    r.value = t.done ? 100 : t.progress; r.disabled = t.done;
+    pct.textContent = r.value + '%';
+    r.oninput = () => { pct.textContent = r.value + '%'; };
+    const fb = li.querySelector('.fbtn'); if (t.done) fb.remove(); else fb.onclick = () => startFocus(25, t);
+    r.onchange = () => setProgress(t, +r.value);
+    li.querySelector('.check').onclick = () => t.done ? reopen(t) : complete(t);
+    li.querySelector('.del').onclick = () => { S.tasks = S.tasks.filter(x => x !== t); save(); render(); refreshMood(); };
+    title.ondblclick = () => { title.contentEditable = 'true'; title.focus(); document.getSelection().selectAllChildren(title); };
+    title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } };
+    title.onblur = () => {
+      if (title.contentEditable !== 'true') return;
+      title.contentEditable = 'false';
+      const v = title.textContent.trim();
+      if (v && v !== t.title) { t.title = v; save(); } else title.textContent = t.title;
+    };
+    list.appendChild(li);
+  }
+  if (!S.tasks.length) list.innerHTML = `<li class="empty">${T('还没有任务，在下面添加一个吧', 'No tasks yet. Add one below')}</li>`;
+  const all = S.tasks.length, doneN = S.tasks.filter(t => t.done).length;
+  const overall = all ? Math.round(S.tasks.reduce((s, t) => s + (t.done ? 100 : t.progress), 0) / all) : 0;
+  $('#ring').style.setProperty('--p', overall);
+  $('#ringText').textContent = overall + '%';
+  $('#sumText').textContent = (all ? T(`已完成 ${doneN} / ${all}`, `Done ${doneN} / ${all}`) : T('暂无任务', 'No tasks')) + (S.daily.focusN ? ` · 🍅×${S.daily.focusN}` : '') + ` · ⚙${S.wardrobe.parts}`;
+}
+
+function setProgress(t, p) {
+  if (p >= 100) return complete(t);
+  const up = p > t.progress;
+  t.progress = p; save(); render();
+  if (up) say(p >= 70 ? T(`「${t.title}」${p}% 了，冲刺一下！`, `"${t.title}" at ${p}%, final sprint!`) : T(`「${t.title}」推进到 ${p}%，不错！`, `"${t.title}" moved to ${p}%, nice!`), { state: 'happy', face: 'happy', ms: 3500 });
+}
+function complete(t) {
+  t.done = true; t.progress = 100; t.doneAt = Date.now();
+  if (!t.rewarded) { t.rewarded = true; earn(3); }
+  save(); render(); celebrate();
+  const left = active().length;
+  say(left ? T(`${pick([`完成「${t.title}」！太棒了 🎉`, `「${t.title}」搞定！✨`, `又拿下一个：「${t.title}」👏`])} 还剩 ${left} 个～`, `${pick([`Finished "${t.title}"! Amazing 🎉`, `"${t.title}" done! ✨`, `Another one down: "${t.title}" 👏`])} ${left} to go～`) : T(`全部完成！今天辛苦了${comma()} ☕️`, `All done! Great work today${comma()} ☕️`),
+    { state: 'happy', face: 'happy', ms: 6000, sound: true });
+}
+function reopen(t) { t.done = false; t.doneAt = null; if (t.progress >= 100) t.progress = 90; save(); render(); refreshMood(); }
+
+window.openPanel = () => {
+  if (bubbleOn) { $('#bubble').hidden = true; bubbleOn = false; }
+  panelOpen = true; render();
+  if (!$('#say').textContent) $('#say').textContent = T('今天也一起加油 ✳︎', "Let's have a good day ✳︎");
+  $('#panel').hidden = false;
+  fit(); refreshMood(); post({ type: 'focus' });
+};
+function closePanel() { panelOpen = false; $('#panel').hidden = true; showSettings(false); fit(); refreshMood(); }
+let view = 'tasks';
+function showView(v) {
+  view = v; settingsOpen = v !== 'tasks';
+  $('#settings').hidden = v !== 'settings'; $('#wardrobe').hidden = v !== 'wardrobe';
+  $('#taskView').style.display = v === 'tasks' ? 'contents' : 'none';
+  $('#gear').classList.toggle('on', v === 'settings'); $('#wardBtn').classList.toggle('on', v === 'wardrobe');
+  $('#panelTitle').textContent = v === 'settings' ? T('设置', 'Settings') : v === 'wardrobe' ? T('装扮', 'Outfits') : nick() ? T(`${nick()}的今日工作`, `${nick()}'s day`) : T('今日工作', 'Today');
+  if (v === 'wardrobe') renderWardrobe();
+}
+function showSettings(on) { showView(on ? 'settings' : 'tasks'); }
+
+/* ---------- 设置 ---------- */
+const NICKS = () => T(['老板', '同学', '大佬', '打工人', '主人'], ['Boss', 'Captain', 'Buddy', 'Chief', 'Legend']);
+// 宠物颜色：预设 + 自定义；--clay 是主色，--clay-d 是自动算出的深一号
+const COLORS = [
+  { id: 'clay', c: '#D97757', zh: '陶土橙', en: 'Clay' },
+  { id: 'pink', c: '#E88AAE', zh: '樱花粉', en: 'Sakura' },
+  { id: 'sunny', c: '#E8B84A', zh: '向日葵', en: 'Sunflower' },
+  { id: 'mint', c: '#5DBB9A', zh: '薄荷绿', en: 'Mint' },
+  { id: 'sky', c: '#5B9BD5', zh: '天空蓝', en: 'Sky' },
+  { id: 'lavender', c: '#9B87D9', zh: '薰衣草', en: 'Lavender' },
+  { id: 'graphite', c: '#7A8088', zh: '石墨灰', en: 'Graphite' },
+];
+const petColor = () => { const v = S.settings.color || 'clay'; const p = COLORS.find(x => x.id === v); return p ? p.c : /^#[0-9a-f]{6}$/i.test(v) ? v : COLORS[0].c; };
+const darker = (hex, k = 0.86) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+function applyColor() {
+  const c = petColor(), r = document.documentElement.style;
+  r.setProperty('--clay', c); r.setProperty('--clay-d', darker(c));
+}
+function renderSwatches() {
+  const v = S.settings.color || 'clay', custom = !COLORS.some(x => x.id === v);
+  $('#swatches').innerHTML = COLORS.map(x => `<button class="sw${x.id === v ? ' on' : ''}" data-c="${x.id}" style="--c:${x.c}" title="${T(x.zh, x.en)}"></button>`).join('') +
+    `<label class="sw custom${custom ? ' on' : ''}" title="${T('自定义颜色', 'Custom color')}"${custom ? ` style="background:${petColor()}"` : ''}><input type="color" id="colorPick" value="${petColor()}"></label>`;
+}
+function setColor(v) {
+  if (v === (S.settings.color || 'clay')) return;
+  S.settings.color = v; save(); applyColor(); renderSwatches();
+  react(pick(T(['换新颜色啦！好看吗？✨', '咔哒…喷漆完成 🎨', '新皮肤，新心情 ✳︎'], ['New paint job! Looking good? ✨', 'Click… respray complete 🎨', 'New color, new me ✳︎'])), { state: 'happy', face: 'happy', ms: 3000 });
+}
+$('#swatches').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) setColor(b.dataset.c); });
+$('#swatches').addEventListener('change', e => { if (e.target.id === 'colorPick') setColor(e.target.value.toLowerCase()); });
+function syncSettingsUI() {
+  renderSwatches();
+  $('#lang').value = S.settings.lang || 'auto';
+  $('#summaryDir').value = S.settings.summaryDir || '';
+  $('#nickname').value = S.settings.nickname || ''; $('#petName').value = S.settings.petName || '';
+  $('#nickChips').innerHTML = NICKS().map(n => `<button class="chip${nick() === n ? ' on' : ''}" data-n="${n}">${n}</button>`).join('');
+  document.querySelectorAll('#skinSeg button').forEach(b => b.classList.toggle('on', b.dataset.skin === S.settings.skin));
+  for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander']) $('#' + k).value = String(S.settings[k]);
+}
+document.querySelectorAll('#skinSeg button').forEach(b => b.onclick = () => { if (b.dataset.skin !== S.settings.skin) morph(); });
+for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander']) {
+  $('#' + k).onchange = e => {
+    const v = e.target.value;
+    S.settings[k] = ['breakEvery', 'interval', 'meetLead'].includes(k) ? +v : v;
+    if (k === 'breakEvery') sitStart = Date.now();
+    if (k === 'interval') lastNudge = Date.now();
+    if (k === 'summaryAt') { delete S.daily.summary; delete S.daily.summarySnooze; }
+    if (k === 'lunchAt') { delete S.daily.lunch; delete S.daily.lunchSnooze; }
+    save();
+  };
+}
+function setNick(v) {
+  v = String(v || '').trim().slice(0, 12);
+  if (v === nick()) return;
+  S.settings.nickname = v; save(); syncSettingsUI();
+  say(v ? T(`好嘞，以后就叫你「${v}」啦 ✳︎`, `Got it, I'll call you "${v}" from now on ✳︎`) : T('好，那我就叫你「你」～', "Okay, I'll just call you \"you\"～"), { state: 'happy', face: 'happy', ms: 3000 });
+}
+$('#summaryDir').onchange = e => { S.settings.summaryDir = e.target.value.trim(); save(); };
+$('#summaryDir').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('#lang').onchange = e => {
+  S.settings.lang = e.target.value; save();
+  applyLang(); syncSettingsUI(); renderMoods(); renderMeeting(); render(); showView(view); updateStatus();
+  say(T('好的，我会说中文啦 ✳︎', "Okay, I'll speak English now ✳︎"), { state: 'happy', face: 'happy', ms: 3000 });
+};
+$('#nickname').onchange = e => setNick(e.target.value);
+$('#nickChips').onclick = e => { const b = e.target.closest('[data-n]'); if (b) setNick(b.dataset.n); };
+$('#petName').onchange = e => {
+  const v = String(e.target.value || '').trim().slice(0, 12);
+  if (v === (S.settings.petName || '')) return;
+  S.settings.petName = v; save(); syncSettingsUI();
+  say(T(`收到！我现在叫「${petName()}」了 ✳︎`, `Yay! My name is ${petName()} now ✳︎`), { state: 'happy', face: 'happy', ms: 3000 });
+};
+for (const id of ['nickname', 'petName']) $('#' + id).addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('#gear').onclick = () => showView(view === 'settings' ? 'tasks' : 'settings');
+$('#wardBtn').onclick = () => showView(view === 'wardrobe' ? 'tasks' : 'wardrobe');
+$('#sumNow').onclick = $('#sumNow2').onclick = () => window.startSummary();
+$('#editPrompt').onclick = () => post({ type: 'openPrompt' });
+
+/* ---------- 添加任务 ---------- */
+const toLocalInput = d => {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+  const v = c.dataset.due, d = new Date();
+  if (v === '1h') { d.setTime(d.getTime() + 3600e3); }
+  else if (v === '18') { d.setHours(18, 0, 0, 0); }
+  else if (v === 'tomorrow') { d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); }
+  $('#newDue').value = v ? toLocalInput(d) : '';
+  $('#newTitle').focus();
+});
+$('#add').onsubmit = e => {
+  e.preventDefault();
+  const title = $('#newTitle').value.trim(); if (!title) return;
+  const due = $('#newDue').value;
+  S.tasks.push(normalize({ title, progress: 0, due: due ? new Date(due).toISOString() : null }));
+  $('#newTitle').value = ''; $('#newDue').value = '';
+  save(); render(); refreshMood();
+  say(T(`记下了：「${title}」`, `Noted: "${title}"`), { state: 'happy', face: 'happy', ms: 3000 });
+};
+$('#clearDone').onclick = () => { S.tasks = S.tasks.filter(t => !t.done); save(); render(); };
+$('#close').onclick = closePanel;
+$('#bubbleText').onclick = hideBubble;
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (ringOpen) closeRing(); else if (panelOpen) closePanel(); });
+document.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  if (ringOpen) return closeRing();
+  if ($('#pet').contains(e.target)) openRing();
+});
+
+/* ---------- 右键：像素工具环 ---------- */
+// 8×8 像素图标：# = 墨色，o = 陶土色点缀
+const PX = {
+  panel:   ['..oooo..', '.##oo##.', '.#....#.', '.#.##.#.', '.#....#.', '.#.##.#.', '.#....#.', '.######.'],
+  add:     ['...##...', '...##...', '...##...', '########', '########', '...##...', '...##...', '...##...'],
+  focus:   ['..####..', '.#....#.', '#......#', '#......#', 'oo....oo', 'oo....oo', 'oo....oo', '........'],
+  stop:    ['........', '.######.', '.#oooo#.', '.#oooo#.', '.#oooo#.', '.#oooo#.', '.######.', '........'],
+  moved:   ['........', '..##....', '..#o#...', '..#..#..', '.#....##', '#......#', 'oooooooo', '........'],
+  mute:    ['o..##...', '.o####..', '.#o####.', '.##o###.', '.###o##.', '#####o##', '......o.', '...##..o'],
+  bell:    ['...##...', '..####..', '.######.', '.######.', '.######.', '########', '........', '...oo...'],
+  mood:    ['.######.', '#......#', '#.#..#.#', '#......#', '#o....o#', '#.####.#', '#......#', '.######.'],
+  summary: ['########', '#......#', '#.....o#', '#....oo#', '#o..oo.#', '#oooo..#', '#.oo...#', '########'],
+  morph:   ['...oo...', '.o.oo.o.', '..oooo..', 'oooooooo', 'oooooooo', '..oooo..', '.o.oo.o.', '...oo...'],
+  hide:    ['........', '........', '#......#', '.#....#.', '..####..', '.#.##.#.', '#..##..#', '........'],
+  back:    ['........', '..#.....', '.##.....', '#######.', '.##....#', '..#....#', '....###.', '........'],
+};
+function pxIcon(name) {
+  let r = '';
+  PX[name].forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '.') r += `<rect x="${x}" y="${y}" width="1" height="1"${c === 'o' ? ' class="ac"' : ''}/>`;
+  }));
+  return `<svg viewBox="0 0 8 8">${r}</svg>`;
+}
+function ringItems(sub) {
+  if (sub === 'focus') return [[
+    { id: 'focus25', label: T('专注 25 分钟', 'Focus 25 min'), text: '25' },
+    { id: 'focus50', label: T('专注 50 分钟', 'Focus 50 min'), text: '50' },
+    { id: 'back', label: T('返回', 'Back'), icon: 'back' }]];
+  if (sub === 'mood') {
+    const today = S.moods[todayKey()];
+    return [[...Object.entries(MOODS).map(([k, m]) => ({ id: 'mood:' + k, label: m.l, emoji: m.e, on: today === k })),
+      { id: 'back', label: T('返回', 'Back'), icon: 'back' }]];
+  }
+  return [
+    [{ id: 'panel', label: T('打开面板', 'Open panel'), icon: 'panel' },
+     { id: 'add', label: T('添加任务', 'Add task'), icon: 'add' },
+     focusing() ? { id: 'stopFocus', label: T('结束专注', 'Stop focus'), icon: 'stop', on: true } : { id: 'sub:focus', label: T('专注 ▸', 'Focus ▸'), icon: 'focus' },
+     muted() ? { id: 'unmute', label: T('恢复提醒', 'Unmute'), icon: 'bell', on: true } : { id: 'mute', label: T('安静 1 小时', 'Quiet 1 hour'), icon: 'mute' }],
+    [{ id: 'hide', label: T('躲到屏幕边上', 'Hide at the edge'), icon: 'hide' },
+     { id: 'morph', label: T('切换形态', 'Transform'), icon: 'morph' },
+     { id: 'summary', label: T('总结今天到打卡', 'Summarize today'), icon: 'summary' },
+     { id: 'sub:mood', label: T('今天心情 ▸', 'Mood ▸'), icon: 'mood' },
+     { id: 'moved', label: T('我刚活动过', 'I just moved'), icon: 'moved' }],
+  ];
+}
+function renderRing(sub, from = { x: 0, y: 0 }) {
+  const hub = $('#hub'); hub.textContent = '';
+  const radii = [92, 150], arcs = [[180, 90], [184, 80]];
+  let k = 0;
+  ringItems(sub).forEach((items, ri) => {
+    const [a0, a1] = arcs[ri];
+    items.forEach((it, i) => {
+      const a = (a0 + (a1 - a0) * i / Math.max(1, items.length - 1)) * Math.PI / 180;
+      const x = Math.round(radii[ri] * Math.cos(a)), y = Math.round(-radii[ri] * Math.sin(a));
+      const b = document.createElement('button');
+      b.className = 'tile' + (it.on ? ' on' : '');
+      b.style.cssText = `--x:${x}px;--y:${y}px;--ox:${from.x}px;--oy:${from.y}px;--d:${k++ * 30}ms`;
+      if (it.icon) b.innerHTML = pxIcon(it.icon);
+      else { const t = document.createElement('span'); t.className = it.emoji ? 'emo' : 'num'; t.textContent = it.emoji || it.text; b.appendChild(t); }
+      b.setAttribute('aria-label', it.label);
+      b.onmouseenter = () => ringHover(it, x, y);
+      b.onmouseleave = () => ringHover(null);
+      b.onclick = e => { e.stopPropagation(); ringPick(it, { x, y }); };
+      hub.appendChild(b);
+    });
+  });
+}
+function lookAt(x, y) {
+  const d = Math.hypot(x, y) || 1;
+  document.querySelectorAll('#pet .gaze').forEach(g => g.style.transform = x || y ? `translate(${(x / d * 3).toFixed(1)}px,${(y / d * 3).toFixed(1)}px)` : '');
+}
+function ringHover(it, x, y) {
+  $('#tip') && $('#tip').remove();
+  if (!it) return lookAt(0, 0);
+  const t = document.createElement('div');
+  t.id = 'tip'; t.textContent = it.label;
+  if (x < -100) t.className = 'l';
+  t.style.cssText = `--x:${x}px;--y:${y}px`;
+  $('#hub').appendChild(t);
+  lookAt(x, y);
+}
+function ringPick(it, pos) {
+  if (it.id.startsWith('sub:')) return renderRing(it.id.slice(4), pos);
+  if (it.id === 'back') return renderRing(null, pos);
+  closeRing(() => it.id === 'hide' ? post({ type: 'hide' }) : window.petMenu(it.id));
+}
+function openRing() {
+  if (panelOpen) closePanel();
+  if (walking) post({ type: 'stopWalk' });
+  clearTimeout(ringTimer);
+  ringOpen = true;
+  document.body.classList.add('ringing');
+  $('#toolRing').classList.remove('out'); $('#toolRing').hidden = false;
+  $('#pet').classList.add('menu'); setCls('face-', 'happy');
+  renderRing(null);
+  fit(); post({ type: 'focus' });
+}
+function closeRing(then) {
+  if (!ringOpen) return;
+  ringOpen = false; lookAt(0, 0);
+  $('#tip') && $('#tip').remove();
+  $('#toolRing').classList.add('out');
+  $('#pet').classList.remove('menu');
+  if (temp) apply(temp.state, temp.face); else refreshMood();
+  ringTimer = setTimeout(() => {
+    $('#toolRing').hidden = true; $('#hub').textContent = '';
+    document.body.classList.remove('ringing');
+    fit(); then && then();
+  }, 170);
+}
+window.petBlur = () => closeRing();
+window.petPeek = side => {
+  if (ringOpen) { ringOpen = false; $('#toolRing').hidden = true; $('#hub').textContent = ''; document.body.classList.remove('ringing'); $('#pet').classList.remove('menu'); lookAt(0, 0); }
+  if (panelOpen) closePanel();
+  if (bubbleOn) hideBubble();
+  peeking = side === 'left' ? 'left' : 'right';
+  document.body.classList.add('peeking');
+  $('#peek').classList.toggle('left', peeking === 'left');
+  $('#peek').classList.remove('alert');
+  $('#peek').hidden = false;
+};
+window.petUnpeek = () => {
+  if (!peeking) return;
+  peeking = null;
+  document.body.classList.remove('peeking');
+  $('#peek').hidden = true; $('#peek').classList.remove('alert');
+  const p = peekPending; peekPending = null;
+  if (p && Date.now() - p.at < 15 * 60e3) return sayNow(p.text, p.opts);
+  sayNow(pick(T(['我回来啦 ✳︎', `嘿${comma()}！又见面了`, '（从边上蹦出来）'], ["I'm back ✳︎", `Hey${comma()}! Long time no see`, '(pops out from the edge)'])), { state: 'happy', face: 'happy', ms: 2500 });
+};
+$('#peek').addEventListener('click', () => bridge ? post({ type: 'unpeek' }) : window.petUnpeek());
+// 菜单栏卡片打开时来要一份当前状态
+window.petSnapshot = () => {
+  const now = Date.now(), a = active(), all = S.tasks.length, t = focusTask();
+  const cur = meetings.find(m => m.start <= now && now < m.end), next = meetings.find(m => m.start > now);
+  const ccOn = S.settings.ccAware !== 'off';
+  return JSON.stringify({
+    skin: S.settings.skin, color: petColor(), lang: LANG, nick: nick(), petName: petName(), active: a.length, done: all - a.length, total: all,
+    overall: all ? Math.round(S.tasks.reduce((s, x) => s + (x.done ? 100 : x.progress), 0) / all) : 0,
+    top: t ? { title: t.title, progress: t.progress, due: t.due ? fmtDue(t) : '' } : null,
+    focusLeft: focusing() ? Math.ceil((S.focus.until - now) / 60e3) : 0,
+    muted: muted(), mood: S.moods[todayKey()] || null, parts: S.wardrobe.parts, tomatoes: S.daily.focusN || 0,
+    meeting: cur ? { title: cur.title, now: true } : next ? { title: next.title, at: clock(next.start) } : null,
+    cc: ccOn ? (ccWaiting() ? 'waiting' : ccWorking() ? 'working' : '') : '',
+  });
+};
+$('#toolRing').addEventListener('mousedown', e => { if (e.button === 0 && !e.target.closest('.tile')) closeRing(); });
+
+/* ---------- 点击 / 拖动 / 摸头 ---------- */
+let down = null, clicks = [], lastPet = 0;
+const rub = { n: 0, x: null, dir: 0, t: 0 };
+function partAt(e) {
+  const r = $('#pet').getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * 120 - 60, y = (e.clientY - r.top) / r.height * 120 - 60;
+  if (S.settings.skin === 'spark') return Math.hypot(x, y) <= 33 ? (y < 2 ? 'head' : 'body') : 'rays';
+  if (y > 33) return 'leg';
+  if (x < -32.5) return 'armL';
+  if (x > 32.5) return 'armR';
+  return y < 10 ? 'head' : 'body';
+}
+function poke(cls, ms) {
+  const p = $('#pet'); p.classList.remove(cls); void p.offsetWidth; p.classList.add(cls);
+  setTimeout(() => p.classList.remove(cls), ms);
+}
+// 互动反应：如果正挂着需要你回答的提醒，就只做表情，不把提醒顶掉
+function react(text, opts = {}) {
+  if (bubbleOn && bubbleHasActions) {
+    if (opts.face) { setCls('face-', opts.face); setTimeout(() => { if (temp) apply(temp.state, temp.face); else refreshMood(); }, 1500); }
+    return;
+  }
+  say(text, opts);
+}
+function hearts() {
+  const r = $('#pet').getBoundingClientRect();
+  for (let i = 0; i < 3; i++) {
+    const h = document.createElement('i'); h.className = 'heart'; h.textContent = '♥';
+    h.style.left = (r.left + r.width / 2 - 5 + (i - 1) * 14) + 'px'; h.style.top = (r.top + 22) + 'px';
+    h.style.setProperty('--dx', (i - 1) * 8 + 'px'); h.style.animationDelay = (i * 0.15) + 's';
+    document.body.appendChild(h); setTimeout(() => h.remove(), 1800);
+  }
+}
+function petted() {
+  hearts();
+  if (Date.now() - lastPet < 5000) return;
+  lastPet = Date.now();
+  react(pick(T(['嘿嘿，好舒服～', '再摸摸 (〃∀〃)', '咔哒…满意度 +1', `${petName()}被摸头了，开心 ✳︎`, `${you()}最好了 (〃∀〃)`], ['Hehe, that feels nice～', 'More pats please (〃∀〃)', 'Click… happiness +1', `${petName()} got head pats ✳︎`, `${nick() || 'You'}'re the best (〃∀〃)`])), { state: 'happy', face: 'happy', ms: 2500 });
+}
+function onPartClick(part) {
+  const now = Date.now();
+  clicks = clicks.filter(t => now - t < 2500); clicks.push(now);
+  if (clicks.length >= 5) { clicks = []; if (panelOpen) closePanel(); return react(T('晕了…别戳啦 @_@', 'Dizzy… stop poking @_@'), { state: 'dizzy', face: 'dizzy', ms: 3000 }); }
+  if (part === 'armL' || part === 'armR') { poke('poke-' + part, 900); return react(pick(T(['击掌！✋', '耶！', '嘿，give me five！'], ['High five! ✋', 'Yay!', 'Up top! ✋'])), { state: 'idle', face: 'happy', ms: 1800 }); }
+  if (part === 'leg') return react(pick(T(['哎呀，好痒！', '别挠我脚底板 >_<'], ['Hey, that tickles!', 'Not the feet >_<'])), { state: 'happy', face: 'happy', ms: 1800 });
+  if (part === 'rays') { poke('poke-rays', 900); return react(T('转圈圈～', 'Spinny spin～'), { state: 'idle', face: 'happy', ms: 1500 }); }
+  if (clicks.length >= 3) return;          // 连点时不反复开关面板
+  panelOpen ? closePanel() : window.openPanel();
+}
+$('#pet').addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  down = { x: e.screenX, y: e.screenY, moved: false, part: partAt(e) };
+  post({ type: 'dragStart' });
+});
+window.addEventListener('mousemove', e => { if (down && Math.hypot(e.screenX - down.x, e.screenY - down.y) > 4) down.moved = true; });
+window.addEventListener('mouseup', e => {
+  if (!down) return;
+  const moved = down.moved || Math.hypot(e.screenX - down.x, e.screenY - down.y) > 4, part = down.part;
+  down = null;
+  if (!moved) onPartClick(part);
+});
+// 鼠标在头顶来回划 4 次 = 摸头
+$('#pet').addEventListener('mousemove', e => {
+  if (down || partAt(e) !== 'head') return;
+  const now = Date.now();
+  if (now - rub.t > 1200) { rub.n = 0; rub.x = null; rub.dir = 0; }
+  rub.t = now;
+  if (rub.x === null) { rub.x = e.clientX; return; }
+  const dx = e.clientX - rub.x;
+  if (Math.abs(dx) < 4) return;
+  const d = Math.sign(dx);
+  if (rub.dir && d !== rub.dir) rub.n++;
+  rub.dir = d; rub.x = e.clientX;
+  if (rub.n >= 4) { rub.n = 0; petted(); }
+});
+
+if (!bridge) setTimeout(() => { if (!loaded) window.petLoad(null); }, 200);
+</script>
+</body>
+</html>

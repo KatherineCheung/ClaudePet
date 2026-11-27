@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>ClaudePet</title>
+<style>
+:root{
+  --clay:#D97757; --clay-d:#BC6244; --glow:#FFD9A8; --face:#141414;
+  --card:#FFF8F0; --ink:#2b2520; --ink-2:#8a7f72; --line:#efe3d4; --tile:#FFF6EC; --tile-ink:#3a2a22; --empty:#f0e2d3;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --card:#2a2420; --ink:#f3ece3; --ink-2:#a8998a; --line:#3d342d; --tile:#3a302a; --tile-ink:#f6e8da; --empty:#41362e; }
+}
+html,body{margin:0;background:transparent;overflow:hidden;
+  font:12px/1.45 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;color:var(--ink);
+  -webkit-user-select:none;user-select:none;cursor:default}
+button{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+#wrap{padding:9px 8px 14px}
+#card{position:relative;background:var(--card);border-radius:14px;padding:12px 12px 10px;
+  box-shadow:inset 0 0 0 2px var(--clay-d),0 4px 0 var(--clay-d),0 12px 24px rgba(50,25,10,.28)}
+/* 顶上像素小尖角，指向菜单栏图标 */
+#tail{position:absolute;top:-7px;left:var(--tail,24px);width:14px;height:8px;margin-left:-7px}
+#tail i{position:absolute;background:var(--clay-d)}
+#tail b{position:absolute;background:var(--card)}
+.drop #card{animation:drop .22s steps(3,end)}
+@keyframes drop{from{transform:translateY(-10px);opacity:0}}
+
+/* 头部：小机器人 + 它说的话 */
+#head{display:flex;gap:10px;align-items:center}
+#mini{width:46px;height:34px;flex:none;animation:bob 1.6s steps(1,end) infinite}
+#mini svg{width:100%;height:100%;shape-rendering:crispEdges;overflow:visible}
+#mini .b{fill:var(--clay)} #mini .e{fill:var(--face);animation:blink 4s steps(1,end) infinite;transform-box:fill-box;transform-origin:center}
+#mini .arm{transform-box:fill-box;transform-origin:50% 100%}
+.drop #mini .arm-r{animation:wave .3s steps(1,end) 4}
+@keyframes wave{50%{transform:translateY(-1px)}}
+@keyframes bob{50%{transform:translateY(1px)}}
+@keyframes blink{0%,92%{transform:scaleY(1)}94%{transform:scaleY(.15)}}
+#mini.spark{display:grid;place-items:center;font:700 34px/1 -apple-system;color:var(--clay);animation:spin 6s steps(12) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#mini.sleepy .e{animation:none;transform:scaleY(.3) translateY(1px)}
+#say{flex:1;min-width:0;background:var(--tile);border-radius:10px;padding:6px 9px;position:relative;font-weight:600;font-size:12.5px;
+  box-shadow:inset 0 0 0 1.5px var(--line)}
+#say::before{content:'';position:absolute;left:-5px;top:50%;margin-top:-3px;width:5px;height:6px;background:var(--line)}
+#say small{display:block;font-weight:400;color:var(--ink-2);font-size:11px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.typing{overflow:hidden;white-space:nowrap}
+
+/* 数据条 */
+#hud{display:flex;gap:6px;margin:10px 0 8px}
+.chip{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 0;border-radius:8px;background:var(--tile);
+  box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700}
+.chip .k{font-size:12px}
+#bar{display:flex;gap:2px;margin-top:2px}
+#bar i{flex:1;height:9px;background:var(--empty);border-radius:1px}
+#bar i.on{background:var(--clay)}
+.drop #bar i.on{animation:fill .05s steps(1,end) backwards;animation-delay:calc(var(--n) * 45ms + 150ms)}
+@keyframes fill{from{background:var(--empty)}}
+#barLbl{display:flex;justify-content:space-between;color:var(--ink-2);font-size:11px}
+#barLbl b{color:var(--clay)}
+.line{margin-top:6px;font-size:11.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line b{color:var(--ink);font-weight:600}
+
+/* 心情 */
+#mood{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:11.5px;color:var(--ink-2)}
+#mood button{border:0;background:var(--tile);border-radius:8px;width:30px;height:26px;cursor:pointer;font-size:15px;line-height:1;
+  box-shadow:inset 0 0 0 1.5px var(--line);filter:grayscale(.7);opacity:.75}
+#mood button:hover{filter:none;opacity:1;transform:translateY(-1px)}
+#mood button.on{filter:none;opacity:1;box-shadow:inset 0 0 0 2px var(--clay)}
+
+/* 按钮格子 */
+hr{border:0;height:2px;margin:10px -2px;background:repeating-linear-gradient(90deg,var(--line) 0 4px,transparent 4px 7px)}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;cursor:pointer}
+.tile .sq{width:40px;height:40px;display:grid;place-items:center;border-radius:9px;color:var(--tile-ink);background:var(--tile);
+  box-shadow:inset 0 0 0 2px var(--clay-d),0 3px 0 var(--clay-d)}
+.tile svg{width:20px;height:20px;fill:currentColor;shape-rendering:crispEdges}
+.tile .ac{fill:var(--clay)}
+.tile .lb{font-size:10.5px;color:var(--ink-2);white-space:nowrap}
+.tile:hover .sq{background:var(--clay);color:#fff;transform:translateY(-2px);box-shadow:inset 0 0 0 2px var(--clay-d),0 5px 0 var(--clay-d)}
+.tile:hover .ac{fill:var(--glow)}
+.tile:hover .lb{color:var(--ink)}
+.tile:active .sq{transform:translateY(2px);box-shadow:inset 0 0 0 2px var(--clay-d),0 1px 0 var(--clay-d)}
+.tile.on .sq{background:#FFE3CF;color:#3a2a22}
+.tile.danger:hover .sq{background:#c94f3d;box-shadow:inset 0 0 0 2px #9b3527,0 5px 0 #9b3527}
+.drop .tile{animation:pop .2s steps(3,end) backwards;animation-delay:calc(var(--n) * 35ms + 120ms)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+#foot{display:flex;justify-content:space-between;margin-top:9px;color:var(--ink-2);font-size:10px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="card">
+    <div id="tail"></div>
+    <div id="head">
+      <div id="mini"></div>
+      <div id="say"><span id="sayText">嗨 ✳︎</span><small id="saySub"></small></div>
+    </div>
+    <div id="hud"></div>
+    <div id="barLbl"><span id="lblProg">今日进度</span><b class="mono" id="pct">0%</b></div>
+    <div id="bar"></div>
+    <div class="line" id="next"></div>
+    <div class="line" id="mtg" hidden></div>
+    <div id="mood"><span id="lblMood">今天心情</span></div>
+    <hr>
+    <div id="grid"></div>
+    <div id="foot"><span class="mono" id="petName">CLAUDEPET ✳︎</span><span id="clock" class="mono"></span></div>
+  </div>
+</div>
+<script>
+const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bar;
+const post = m => { try { bridge && bridge.postMessage(m) } catch (e) {} };
+const $ = s => document.querySelector(s);
+
+// 8×8 像素图标：# = 墨色，o = 陶土色点缀（和右键工具环同一套）
+const PX = {
+  show:    ['........', '..####..', '.#....#.', '#..oo..#', '#..oo..#', '.#....#.', '..####..', '........'],
+  hide:    ['........', '........', '#......#', '.#....#.', '..####..', '.#.##.#.', '#..##..#', '........'],
+  panel:   ['..oooo..', '.##oo##.', '.#....#.', '.#.##.#.', '.#....#.', '.#.##.#.', '.#....#.', '.######.'],
+  focus:   ['..####..', '.#....#.', '#......#', '#......#', 'oo....oo', 'oo....oo', 'oo....oo', '........'],
+  stop:    ['........', '.######.', '.#oooo#.', '.#oooo#.', '.#oooo#.', '.#oooo#.', '.######.', '........'],
+  mute:    ['o..##...', '.o####..', '.#o####.', '.##o###.', '.###o##.', '#####o##', '......o.', '...##..o'],
+  bell:    ['...##...', '..####..', '.######.', '.######.', '.######.', '########', '........', '...oo...'],
+  summary: ['########', '#......#', '#.....o#', '#....oo#', '#o..oo.#', '#oooo..#', '#.oo...#', '########'],
+  morph:   ['...oo...', '.o.oo.o.', '..oooo..', 'oooooooo', 'oooooooo', '..oooo..', '.o.oo.o.', '...oo...'],
+  folder:  ['........', '###.....', '########', '#......#', '#oooooo#', '#oooooo#', '########', '........'],
+  power:   ['...oo...', '.#.oo.#.', '#..oo..#', '#......#', '#......#', '#......#', '.#....#.', '..####..'],
+};
+function pxIcon(name) {
+  let r = '';
+  PX[name].forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '.') r += `<rect x="${x}" y="${y}" width="1" height="1"${c === 'o' ? ' class="ac"' : ''}/>`;
+  }));
+  return `<svg viewBox="0 0 8 8">${r}</svg>`;
+}
+// 和菜单栏图标同一个像素小人：17×11 格
+const MINI = `<svg viewBox="0 0 17 11">
+  <rect class="b" x="2" y="0" width="13" height="9"/>
+  <rect class="b arm arm-l" x="0" y="3" width="2" height="3"/><rect class="b arm arm-r" x="15" y="3" width="2" height="3"/>
+  <rect class="b" x="3" y="9" width="1" height="2"/><rect class="b" x="5" y="9" width="1" height="2"/>
+  <rect class="b" x="11" y="9" width="1" height="2"/><rect class="b" x="13" y="9" width="1" height="2"/>
+  <rect class="e" x="4" y="2" width="1" height="2"/><rect class="e" x="12" y="2" width="1" height="2"/></svg>`;
+// 菜单栏的尖角：一阶一阶的像素三角
+(() => {
+  const t = $('#tail');
+  [[0, 6, 14, 2], [2, 4, 10, 2], [4, 2, 6, 2], [6, 0, 2, 2]].forEach(([x, y, w, h]) => {
+    const i = document.createElement('i'); i.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; t.appendChild(i);
+  });
+  [[2, 8, 10, 2], [4, 6, 6, 2], [6, 4, 2, 2]].forEach(([x, y, w, h]) => {
+    const b = document.createElement('b'); b.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; t.appendChild(b);
+  });
+})();
+
+const MOODS = { good: '😄', ok: '😐', tired: '😮‍💨' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+let LANG = 'zh';
+const T = (zh, en) => LANG === 'en' ? en : zh;
+function line(d) {
+  const h = new Date().getHours();
+  const hi = (h < 11 ? T('早上好', 'Good morning') : h < 13 ? T('中午好', 'Hi') : h < 18 ? T('下午好', 'Good afternoon') : T('晚上好', 'Good evening')) + (d.nick ? T('，', ', ') + d.nick : '');
+  if (d.focusLeft) return [T('专注中 🎧', 'Focusing 🎧'), T(`还剩 ${d.focusLeft} 分钟，别分心～`, `${d.focusLeft} min left, stay with it～`)];
+  if (d.cc === 'waiting') return [T(`Claude Code 在等${d.nick || '你'}`, `Claude Code needs ${d.nick || 'you'}`), T('有个操作等你批准', 'Something is waiting for approval')];
+  if (d.meeting && d.meeting.now) return [T('开会中…', 'In a meeting…'), d.meeting.title];
+  if (d.muted) return [T('安静模式 🔕', 'Quiet mode 🔕'), T('提醒先不响，截止提醒照常', 'Reminders paused, deadlines still on')];
+  if (d.cc === 'working') return [T(`${hi}！我在看 Claude Code 干活`, `${hi}! Watching Claude Code work`), T('齿轮转起来了 ⚙', 'Gears are turning ⚙')];
+  if (d.active) return [T(`${hi}！还有 ${d.active} 个任务`, `${hi}! ${d.active} task${d.active > 1 ? 's' : ''} left`), d.top ? T(`先搞定「${d.top.title}」？`, `Start with "${d.top.title}"?`) : ''];
+  if (d.total) return [T(`${d.nick ? d.nick + '，' : ''}今天的任务都清空啦 ✨`, `All tasks cleared${d.nick ? ', ' + d.nick : ''} ✨`), T('要不要去打卡总结一下', "Time to write up today's summary?")];
+  return [`${hi} ✳︎`, T('今天还没有任务，去面板加一个？', 'No tasks yet. Add one in the panel?')];
+}
+
+function tile(id, icon, label, n, cls = '') {
+  return `<button class="tile ${cls}" data-id="${id}" style="--n:${n}"><span class="sq">${pxIcon(icon)}</span><span class="lb">${label}</span></button>`;
+}
+
+let last = null;
+window.barLoad = (d, visible, tailX) => {
+  d = d || {}; last = [d, visible, tailX];
+  LANG = d.lang === 'en' ? 'en' : 'zh';
+  if (/^#[0-9a-f]{6}$/i.test(d.color || '')) { const k = 0.86, c = d.color; document.documentElement.style.setProperty('--clay', c); document.documentElement.style.setProperty('--clay-d', '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')); }
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+  $('#lblProg').textContent = T('今日进度', 'Today'); $('#lblMood').textContent = T('今天心情', 'Mood');
+  if (tailX) $('#card').style.setProperty('--tail', Math.max(20, Math.min(tailX - 8, 250)) + 'px');
+  const mini = $('#mini');
+  if (d.skin === 'spark') { mini.className = 'spark'; mini.textContent = '✳'; }
+  else { mini.className = d.muted || !visible ? 'sleepy' : ''; mini.innerHTML = MINI; }
+  $('#petName').textContent = (d.petName && d.petName !== 'Claude' ? d.petName : 'ClaudePet').toUpperCase() + ' ✳︎';
+  const [a, b] = line(d);
+  $('#sayText').textContent = visible ? a : T('我躲在屏幕边上 🙈', "I'm hiding at the edge 🙈");
+  $('#saySub').textContent = visible ? b : T('点我的小手，或者点「叫出来」', 'Click my little hands, or "Come out"');
+
+  $('#hud').innerHTML =
+    `<span class="chip" title="${T('完成 / 全部任务', 'Done / all tasks')}"><span class="k">📋</span><span class="mono">${d.done || 0}/${d.total || 0}</span></span>` +
+    `<span class="chip" title="${T('今天完成的番茄钟', 'Focus rounds today')}"><span class="k">🍅</span><span class="mono">×${d.tomatoes || 0}</span></span>` +
+    `<span class="chip" title="${T('零件，可以换装扮', 'Parts, spend them on outfits')}"><span class="k">⚙</span><span class="mono">${d.parts || 0}</span></span>`;
+
+  const pct = d.overall || 0, on = Math.round(pct / 10);
+  $('#pct').textContent = pct + '%';
+  $('#bar').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < on ? 'on' : ''}" style="--n:${i}"></i>`).join('');
+  $('#next').innerHTML = d.top ? `▸ ${T('最要紧', 'Top')} <b>${esc(d.top.title)}</b>${d.top.due ? ' · ' + esc(d.top.due) : ''}` : T('▸ 没有待办，轻松一下', '▸ Nothing due, take it easy');
+  const m = d.meeting;
+  $('#mtg').hidden = !m;
+  if (m) $('#mtg').innerHTML = `📅&nbsp; ${m.now ? T('正在开', 'Now') : m.at} <b>${esc(m.title)}</b>`;
+
+  const mood = $('#mood');
+  mood.querySelectorAll('button').forEach(x => x.remove());
+  for (const [k, e] of Object.entries(MOODS)) {
+    const btn = document.createElement('button');
+    btn.textContent = e; btn.className = d.mood === k ? 'on' : ''; btn.title = { good: T('不错', 'Good'), ok: T('一般', 'Okay'), tired: T('有点累', 'Tired') }[k];
+    btn.onclick = () => post({ type: 'act', id: 'mood:' + k });
+    mood.appendChild(btn);
+  }
+
+  let n = 0;
+  $('#grid').innerHTML = [
+    visible ? tile('toggle', 'hide', T('躲到边上', 'Hide'), n++) : tile('toggle', 'show', T('叫出来', 'Come out'), n++, 'on'),
+    tile('panel', 'panel', T('任务面板', 'Tasks'), n++),
+    d.focusLeft ? tile('stopFocus', 'stop', T('结束专注', 'Stop focus'), n++, 'on') : tile('focus25', 'focus', T('专注 25′', 'Focus 25′'), n++),
+    d.muted ? tile('unmute', 'bell', T('恢复提醒', 'Unmute'), n++, 'on') : tile('mute', 'mute', T('安静 1h', 'Quiet 1h'), n++),
+    tile('summary', 'summary', T('打卡总结', 'Summary'), n++),
+    tile('morph', 'morph', T('变个形', 'Transform'), n++),
+    tile('folder', 'folder', T('数据文件', 'Data'), n++),
+    tile('quit', 'power', T('退出', 'Quit'), n++, 'danger'),
+  ].join('');
+  $('#grid').querySelectorAll('.tile').forEach(t => t.onclick = () => post({ type: 'act', id: t.dataset.id }));
+
+  const now = new Date();
+  $('#clock').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+  // 每次打开都重新播一遍入场动画
+  document.body.classList.remove('drop'); void document.body.offsetWidth; document.body.classList.add('drop');
+  post({ type: 'size', h: Math.ceil($('#wrap').getBoundingClientRect().height) });
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape') post({ type: 'close' }); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+if (bridge) post({ type: 'ready' });
+else { const en = /lang=en/.test(location.search); window.barLoad({ skin: 'bot', active: 2, done: 2, total: 4, overall: 62, tomatoes: 3, parts: 17, mood: 'good', lang: en ? 'en' : 'zh', nick: en ? 'Sam' : '小张', petName: en ? 'Bean' : '豆豆',
+  top: { title: en ? 'Weekly report' : '写周报', progress: 50, due: en ? 'Today 18:00' : '今天 18:00' }, meeting: { title: en ? 'Team sync' : '产品周会', at: '15:30' } }, true, 30); }
+</script>
+</body>
+</html>
