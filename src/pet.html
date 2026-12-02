@@ -488,6 +488,8 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:6px
       <select id="interval"><option value="30" data-en="Every 30 min">每 30 分钟</option><option value="60" data-en="Every hour">每 1 小时</option><option value="120" data-en="Every 2 hours">每 2 小时</option><option value="0" data-en="Off">关闭</option></select></div>
     <div class="set"><span data-en="Sound">提示音</span>
       <select id="sound"><option value="on" data-en="On">开</option><option value="urgent" data-en="Urgent only">只在紧急时</option><option value="off" data-en="Off">关</option></select></div>
+    <div class="set"><span data-en="Auto-hide reminders after">提示自动收起</span>
+      <select id="autoHide"><option value="30" data-en="30 sec">30 秒</option><option value="60" data-en="1 min">1 分钟</option><option value="120" data-en="2 min">2 分钟</option><option value="300" data-en="5 min">5 分钟</option></select></div>
     <div class="set"><span data-en="Mood, last 7 days">最近 7 天心情</span><div class="moods" id="moodStrip"></div></div>
     <div class="hint" data-en="The break timer only counts time you're at the computer: 3+ minutes away from keyboard and mouse counts as a break, and the timer restarts.">久坐计时只算你在用电脑的时间：离开键盘鼠标超过 3 分钟，就当你已经起来活动过了，重新计时。</div>
     <div class="set"><span data-en="Summary runs in folder">总结在哪个文件夹里跑</span><input type="text" id="summaryDir" placeholder="~" data-en-title="e.g. ~/Documents/my-project" title="比如 ~/Documents/my-project"></div>
@@ -638,10 +640,10 @@ const $ = s => document.querySelector(s);
 const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pet;
 const post = m => { try { bridge && bridge.postMessage(m) } catch (e) {} };
 
-const DEFAULTS = { skin: 'bot', interval: 60, breakEvery: 45, lunchAt: '12:00', summaryAt: '17:53', sound: 'on', meetLead: 5, ccAware: 'on', wander: 'on', lang: 'auto', claudeApp: 'off', workStart: '09:30', lunchStart: '12:00', lunchEnd: '14:00', workEnd: '18:00' };
+const DEFAULTS = { skin: 'bot', interval: 60, breakEvery: 45, lunchAt: '12:00', summaryAt: '17:53', sound: 'on', meetLead: 5, ccAware: 'on', wander: 'on', lang: 'auto', claudeApp: 'off', workStart: '09:30', lunchStart: '12:00', lunchEnd: '14:00', workEnd: '18:00', autoHide: 60 };
 const S = { tasks: [], settings: { ...DEFAULTS }, daily: {}, moods: {} };
 let ringOpen = false, ringTimer = null;   // 右键工具环
-let peeking = null, peekPending = null;   // 藏在屏幕边上（'left' / 'right'）
+let peeking = null, peekPending = null, peekAlertTimer = null;   // 藏在屏幕边上（'left' / 'right'）
 let panelOpen = false, settingsOpen = false, bubbleOn = false, bubbleTimer = null, temp = null, loaded = false;
 let bubbleHasActions = false, lastNudge = Date.now();
 // 久坐计时
@@ -798,6 +800,7 @@ function say(text, opts = {}) {
     if (opts.urgent || (opts.actions && opts.actions.length)) {
       peekPending = { text, opts, at: Date.now() };
       $('#peek').classList.add('alert');
+      clearTimeout(peekAlertTimer); peekAlertTimer = setTimeout(() => $('#peek').classList.remove('alert'), Math.max(120e3, autoHideMs()));   // 小手挥一会儿就停，提醒还留着，点小手会接着说
       playSound(!!opts.urgent);
     }
     return;
@@ -805,7 +808,8 @@ function say(text, opts = {}) {
   sayNow(text, opts);
 }
 function sayNow(text, { state = 'idle', face = 'talk', urgent = false, ms, actions = [], sound } = {}) {
-  ms = ms || (actions.length ? 15 * 60e3 : urgent ? 20000 : 7000);
+  // 有按钮的提示：一段时间不理就自动收起（设置里改，默认 1 分钟）；不理的提醒会按各自的「稍后」规则再来
+  ms = actions.length ? autoHideMs() : ms || (urgent ? 20000 : 7000);
   if (walking) post({ type: 'stopWalk' });
   temp = { state, face }; apply(urgent ? 'alert' : state, face);
   if (urgent) setTimeout(() => { if (temp && temp.state === state) apply(state, face); }, 2500);
@@ -820,11 +824,26 @@ function sayNow(text, { state = 'idle', face = 'talk', urgent = false, ms, actio
     $('#bubble').hidden = false; bubbleOn = true;
     fit();
   }
-  clearTimeout(bubbleTimer);
-  bubbleTimer = setTimeout(hideBubble, ms);
+  awaySeen = false;
+  scheduleHide(ms);
 }
+const autoHideMs = () => (+S.settings.autoHide || 60) * 1000;
+let hoverBubble = false, awaySeen = false;
+// 到点收起；鼠标停在气泡上先不收；你离开电脑时先留着，回来后再给一整段时间
+function scheduleHide(ms) {
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => {
+    if (hoverBubble) return scheduleHide(3000);
+    if (bubbleHasActions && userIdle >= 60) { awaySeen = true; return scheduleHide(10000); }
+    if (awaySeen) { awaySeen = false; return scheduleHide(autoHideMs()); }
+    hideBubble();
+  }, ms);
+}
+$('#bubble').addEventListener('mouseenter', () => { hoverBubble = true; });
+$('#bubble').addEventListener('mouseleave', () => { hoverBubble = false; });
 function hideBubble() {
   clearTimeout(bubbleTimer);
+  if (bubbleHasActions) $('#sayActs').hidden = true;   // 面板里没点的按钮也一起收掉
   $('#bubble').hidden = true; bubbleOn = false; bubbleHasActions = false; temp = null;
   refreshMood(); fit();
 }
@@ -875,7 +894,7 @@ function taskLine() {
 }
 function askName() {
   if (nick()) return;
-  say(T(`初次见面，我是 ${petName()} ✳︎ 以后我该怎么称呼你？`, `Nice to meet you, I'm ${petName()} ✳︎ What should I call you?`), { state: 'happy', face: 'happy', ms: 10 * 60e3, sound: true, actions: [
+  say(T(`初次见面，我是 ${petName()} ✳︎ 以后我该怎么称呼你？`, `Nice to meet you, I'm ${petName()} ✳︎ What should I call you?`), { state: 'happy', face: 'happy', sound: true, actions: [
     { label: T('告诉你', 'Tell you'), primary: true, fn: () => { window.openPanel(); showView('settings'); setTimeout(() => $('#nickname').focus(), 60); } },
     { label: T('叫「你」就好', '"You" is fine') },
   ] });
@@ -885,7 +904,7 @@ function morning() {
   const hi = (h < 11 ? T('早上好', 'Good morning') : h < 14 ? T('中午好', 'Hi') : h < 18 ? T('下午好', 'Good afternoon') : T('晚上好', 'Good evening')) + comma() + (h < 11 ? T('！☀️ ', '! ☀️ ') : T('！', '! '));
   if (S.moods[todayKey()]) return say(hi + taskLine(), { state: 'happy', face: 'happy', ms: 10000, sound: true,
     actions: [{ label: active().length ? T('看看任务', 'See tasks') : T('添加任务', 'Add a task'), primary: true, fn: () => window.openPanel() }] });
-  say(hi + T('今天心情怎么样？', 'How are you feeling today?'), { state: 'happy', face: 'happy', ms: 10 * 60e3, sound: true,
+  say(hi + T('今天心情怎么样？', 'How are you feeling today?'), { state: 'happy', face: 'happy', sound: true,
     actions: Object.entries(MOODS).map(([k, m]) => ({ label: `${m.e} ${m.l}`, primary: k === 'good', fn: () => recordMood(k) })) });
 }
 function recordMood(k) {
@@ -1481,13 +1500,13 @@ function syncSettingsUI() {
   $('#nickname').value = S.settings.nickname || ''; $('#petName').value = S.settings.petName || '';
   $('#nickChips').innerHTML = NICKS().map(n => `<button class="chip${nick() === n ? ' on' : ''}" data-n="${n}">${n}</button>`).join('');
   document.querySelectorAll('#skinSeg button').forEach(b => b.classList.toggle('on', b.dataset.skin === S.settings.skin));
-  for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd']) $('#' + k).value = String(S.settings[k]);
+  for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd', 'autoHide']) $('#' + k).value = String(S.settings[k]);
 }
 document.querySelectorAll('#skinSeg button').forEach(b => b.onclick = () => { if (b.dataset.skin !== S.settings.skin) morph(); });
-for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd']) {
+for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd', 'autoHide']) {
   $('#' + k).onchange = e => {
     const v = e.target.value;
-    S.settings[k] = ['breakEvery', 'interval', 'meetLead'].includes(k) ? +v : v;
+    S.settings[k] = ['breakEvery', 'interval', 'meetLead', 'autoHide'].includes(k) ? +v : v;
     if (k === 'breakEvery') sitStart = Date.now();
     if (k === 'interval') lastNudge = Date.now();
     if (k === 'summaryAt') { delete S.daily.summary; delete S.daily.summarySnooze; }
