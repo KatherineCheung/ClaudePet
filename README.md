@@ -112,6 +112,8 @@ Download `ClaudePet.dmg` from Releases, drag it to Applications. The first launc
 久坐计时用的是 macOS 的键盘/鼠标空闲时间：离开超过 3 分钟就算活动过，回来会说「欢迎回来」。
 
 ## 下班总结是怎么工作的
+**可选功能，新装默认关闭**：设置 →「每天下班总结（Claude Code）」打开后，才会有 17:53 的提醒、面板底部和右键菜单里的「总结今天」、菜单栏卡片的「打卡总结」按钮（关闭时这一格变成「设置」）。
+
 点「✍️ 开始总结」后，会在终端里打开一个 Claude Code 会话（工作目录在设置里「总结在哪个文件夹里跑」，默认主目录），按
 `~/Library/Application Support/ClaudePet/summary-prompt.md` 里的指令：
 收集宠物任务清单和今天的 git 提交，整理成工作记录给你看；如果你接了日报 / 打卡工具（MCP），**你确认后**才写进去。

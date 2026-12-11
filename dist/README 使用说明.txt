@@ -47,7 +47,8 @@ ENGLISH
      install-hooks.py (in this window) onto it, then press Return.
      It backs up ~/.claude/settings.json and only adds ClaudePet's hooks.
      (They only write small status files on your Mac. Nothing is sent anywhere.)
-   • write up your day: "Summarize today" opens Terminal and asks Claude
+   • write up your day (off by default; turn on "Daily work summary" in
+     Settings): "Summarize today" opens Terminal and asks Claude
      to draft a summary from your finished tasks and today's git commits.
      You can edit the instructions in Settings → "Edit summary prompt".
 
@@ -86,7 +87,7 @@ Your data lives in ~/Library/Application Support/ClaudePet/
      把这个窗口里的 install-hooks.py 拖进去，按回车。
      它会先备份 ~/.claude/settings.json，只加 ClaudePet 自己的 hook。
      （hook 只在你电脑上写几个小状态文件，不联网。）
-   • 总结今天：点「总结今天」会打开终端，请 Claude 根据你完成的任务和今天的 git 提交写一份总结草稿。
+   • 总结今天（默认关闭，在设置里打开「每天下班总结」）：点「总结今天」会打开终端，请 Claude 根据你完成的任务和今天的 git 提交写一份总结草稿。
      指令可以在 设置 →「编辑总结指令」里改。
 
 数据保存在 ~/Library/Application Support/ClaudePet/

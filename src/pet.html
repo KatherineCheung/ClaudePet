@@ -223,6 +223,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:12p
 .wd-ticks span:first-child{transform:none}.wd-ticks span:last-child{transform:translateX(-100%)}
 #wdSub{font-size:11px;color:var(--ink-2);margin-top:3px}
 #workday.weekend #wdTrack,#workday.weekend .wd-ticks{display:none}
+.no-summary .needs-summary{display:none!important}
 .set .range{display:flex;align-items:center;gap:4px;color:var(--ink-2);font-size:12px}
 #list{list-style:none;margin:0;padding:6px 8px;overflow:auto;flex:1;min-height:70px}
 .task{display:flex;gap:9px;align-items:flex-start;padding:8px 8px;border-radius:12px}
@@ -447,7 +448,7 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:6px
       </div>
     </form>
     <footer>
-      <button class="link strong" id="sumNow" data-en="✍️ Summarize today">✍️ 总结今天到打卡</button>
+      <button class="link strong needs-summary" id="sumNow" data-en="✍️ Summarize today">✍️ 总结今天到打卡</button>
       <button class="link" id="focusBtn" data-en="🎧 Focus 25 min">🎧 专注 25 分钟</button>
       <button class="link" id="clearDone" data-en="Clear done">清除已完成</button>
     </footer>
@@ -455,7 +456,7 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:6px
 
   <div id="wardrobe" hidden>
     <div class="wallet"><span data-en="Parts ⚙">零件 ⚙</span><b id="parts">0</b></div>
-    <div class="hint" data-en="Finish a task +3 · Focus round +2 · Take a break +1 · Mood check-in +1 · Daily summary +5">完成任务 +3 · 专注一轮 +2 · 起来活动 +1 · 心情签到 +1 · 打卡总结 +5</div>
+    <div class="hint"><span data-en="Finish a task +3 · Focus round +2 · Take a break +1 · Mood check-in +1">完成任务 +3 · 专注一轮 +2 · 起来活动 +1 · 心情签到 +1</span><span class="needs-summary" data-en=" · Daily summary +5"> · 打卡总结 +5</span></div>
     <div class="items" id="items"></div>
   </div>
 
@@ -473,7 +474,9 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:6px
     <div class="set"><span data-en="Work hours">上下班</span><div class="range"><input type="time" id="workStart">–<input type="time" id="workEnd"></div></div>
     <div class="set"><span data-en="Lunch break">午休</span><div class="range"><input type="time" id="lunchStart">–<input type="time" id="lunchEnd"></div></div>
     <div class="set"><span data-en="Lunch reminder">午饭提醒</span><input type="time" id="lunchAt"></div>
-    <div class="set"><span data-en="End-of-day summary">打卡总结提醒</span><input type="time" id="summaryAt"></div>
+    <div class="set"><span data-en="Daily work summary (Claude Code)">每天下班总结（Claude Code）</span>
+      <select id="summaryOn"><option value="on" data-en="On">开</option><option value="off" data-en="Off">关</option></select></div>
+    <div class="set needs-summary"><span data-en="Summary reminder">打卡总结提醒</span><input type="time" id="summaryAt"></div>
     <div class="set"><span data-en="Meeting reminder (Mac Calendar)">会议提醒（读取 Mac 日历）</span>
       <select id="meetLead"><option value="5" data-en="5 min before">提前 5 分钟</option><option value="10" data-en="10 min before">提前 10 分钟</option><option value="15" data-en="15 min before">提前 15 分钟</option><option value="0" data-en="Off">关闭</option></select></div>
     <div class="hint" id="calHint"></div>
@@ -492,8 +495,8 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:6px
       <select id="autoHide"><option value="30" data-en="30 sec">30 秒</option><option value="60" data-en="1 min">1 分钟</option><option value="120" data-en="2 min">2 分钟</option><option value="300" data-en="5 min">5 分钟</option></select></div>
     <div class="set"><span data-en="Mood, last 7 days">最近 7 天心情</span><div class="moods" id="moodStrip"></div></div>
     <div class="hint" data-en="The break timer only counts time you're at the computer: 3+ minutes away from keyboard and mouse counts as a break, and the timer restarts.">久坐计时只算你在用电脑的时间：离开键盘鼠标超过 3 分钟，就当你已经起来活动过了，重新计时。</div>
-    <div class="set"><span data-en="Summary runs in folder">总结在哪个文件夹里跑</span><input type="text" id="summaryDir" placeholder="~" data-en-title="e.g. ~/Documents/my-project" title="比如 ~/Documents/my-project"></div>
-    <div class="set-actions">
+    <div class="set needs-summary"><span data-en="Summary runs in folder">总结在哪个文件夹里跑</span><input type="text" id="summaryDir" placeholder="~" data-en-title="e.g. ~/Documents/my-project" title="比如 ~/Documents/my-project"></div>
+    <div class="set-actions needs-summary">
       <button class="primary" id="sumNow2" data-en="✍️ Summarize today now">✍️ 现在总结今天</button>
       <button id="editPrompt" data-en="Edit summary prompt">编辑总结指令</button>
     </div>
@@ -640,7 +643,7 @@ const $ = s => document.querySelector(s);
 const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pet;
 const post = m => { try { bridge && bridge.postMessage(m) } catch (e) {} };
 
-const DEFAULTS = { skin: 'bot', interval: 60, breakEvery: 45, lunchAt: '12:00', summaryAt: '17:53', sound: 'on', meetLead: 5, ccAware: 'on', wander: 'on', lang: 'auto', claudeApp: 'off', workStart: '09:30', lunchStart: '12:00', lunchEnd: '14:00', workEnd: '18:00', autoHide: 60 };
+const DEFAULTS = { skin: 'bot', interval: 60, breakEvery: 45, lunchAt: '12:00', summaryAt: '17:53', sound: 'on', meetLead: 5, ccAware: 'on', wander: 'on', lang: 'auto', claudeApp: 'off', workStart: '09:30', lunchStart: '12:00', lunchEnd: '14:00', workEnd: '18:00', autoHide: 60, summaryOn: 'off' };
 const S = { tasks: [], settings: { ...DEFAULTS }, daily: {}, moods: {} };
 let ringOpen = false, ringTimer = null;   // 右键工具环
 let peeking = null, peekPending = null, peekAlertTimer = null;   // 藏在屏幕边上（'left' / 'right'）
@@ -719,11 +722,11 @@ function seed() {
 function ensureDay() { if (!S.daily || S.daily.date !== todayKey()) { S.daily = { date: todayKey() }; save(); } }
 
 window.petLoad = data => {
-  if (data && data.settings) S.settings = { ...DEFAULTS, lang: 'zh', ...data.settings };   // 老用户之前一直是中文，不要突然变成英文；新装的跟随系统
+  if (data && data.settings) S.settings = { ...DEFAULTS, lang: 'zh', summaryOn: 'on', ...data.settings };   // 老用户之前一直是中文，不要突然变成英文；新装的跟随系统
   applyLang(); applyColor();
   if (data && Array.isArray(data.tasks)) {
     S.tasks = data.tasks.map(normalize);
-    S.settings = { ...DEFAULTS, ...(data.settings ? { lang: 'zh' } : {}), ...(data.settings || {}) };
+    S.settings = { ...DEFAULTS, ...(data.settings ? { lang: 'zh', summaryOn: 'on' } : {}), ...(data.settings || {}) };
     if (data.version !== 2) S.settings.interval = DEFAULTS.interval;   // v1 升级：进度播报改为 1 小时，避免和久坐提醒挤在一起
     S.daily = data.daily || {};
     S.moods = data.moods || {};
@@ -827,6 +830,7 @@ function sayNow(text, { state = 'idle', face = 'talk', urgent = false, ms, actio
   awaySeen = false;
   scheduleHide(ms);
 }
+const summaryOn = () => S.settings.summaryOn === 'on';
 const autoHideMs = () => (+S.settings.autoHide || 60) * 1000;
 let hoverBubble = false, awaySeen = false;
 // 到点收起；鼠标停在气泡上先不收；你离开电脑时先留着，回来后再给一整段时间
@@ -1296,7 +1300,7 @@ function tick() {
     if (!muted() && !focusing() && !inMeeting()) {
     // 3. 打卡总结
     const sumAt = atToday(S.settings.summaryAt);
-    if (S.settings.summaryAt && present && !D.summary && now >= sumAt && now < sumAt + 5 * 3600e3 && now >= (D.summarySnooze || 0)) return summaryPrompt();
+    if (summaryOn() && S.settings.summaryAt && present && !D.summary && now >= sumAt && now < sumAt + 5 * 3600e3 && now >= (D.summarySnooze || 0)) return summaryPrompt();
     // 4. 午饭
     const lunch = atToday(S.settings.lunchAt);
     if (S.settings.lunchAt && present && !D.lunch && now >= lunch && now < lunch + 3 * 3600e3 && now >= (D.lunchSnooze || 0)) return lunchPrompt();
@@ -1493,22 +1497,25 @@ function setColor(v) {
 }
 $('#swatches').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) setColor(b.dataset.c); });
 $('#swatches').addEventListener('change', e => { if (e.target.id === 'colorPick') setColor(e.target.value.toLowerCase()); });
+function applySummaryOn() { document.body.classList.toggle('no-summary', !summaryOn()); }
 function syncSettingsUI() {
+  applySummaryOn();
   renderSwatches();
   $('#lang').value = S.settings.lang || 'auto';
   $('#summaryDir').value = S.settings.summaryDir || '';
   $('#nickname').value = S.settings.nickname || ''; $('#petName').value = S.settings.petName || '';
   $('#nickChips').innerHTML = NICKS().map(n => `<button class="chip${nick() === n ? ' on' : ''}" data-n="${n}">${n}</button>`).join('');
   document.querySelectorAll('#skinSeg button').forEach(b => b.classList.toggle('on', b.dataset.skin === S.settings.skin));
-  for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd', 'autoHide']) $('#' + k).value = String(S.settings[k]);
+  for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd', 'autoHide', 'summaryOn']) $('#' + k).value = String(S.settings[k]);
 }
 document.querySelectorAll('#skinSeg button').forEach(b => b.onclick = () => { if (b.dataset.skin !== S.settings.skin) morph(); });
-for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd', 'autoHide']) {
+for (const k of ['breakEvery', 'lunchAt', 'summaryAt', 'interval', 'sound', 'meetLead', 'ccAware', 'wander', 'claudeApp', 'workStart', 'lunchStart', 'lunchEnd', 'workEnd', 'autoHide', 'summaryOn']) {
   $('#' + k).onchange = e => {
     const v = e.target.value;
     S.settings[k] = ['breakEvery', 'interval', 'meetLead', 'autoHide'].includes(k) ? +v : v;
     if (k === 'breakEvery') sitStart = Date.now();
     if (k === 'interval') lastNudge = Date.now();
+    if (k === 'summaryOn') { applySummaryOn(); delete S.daily.summarySnooze; }
     if (k === 'summaryAt') { delete S.daily.summary; delete S.daily.summarySnooze; }
     if (k === 'lunchAt') { delete S.daily.lunch; delete S.daily.lunchSnooze; }
     if (['workStart', 'lunchStart', 'lunchEnd', 'workEnd'].includes(k)) renderWorkday();
@@ -1615,7 +1622,7 @@ function ringItems(sub) {
      muted() ? { id: 'unmute', label: T('恢复提醒', 'Unmute'), icon: 'bell', on: true } : { id: 'mute', label: T('安静 1 小时', 'Quiet 1 hour'), icon: 'mute' }],
     [{ id: 'hide', label: T('躲到屏幕边上', 'Hide at the edge'), icon: 'hide' },
      { id: 'morph', label: T('切换形态', 'Transform'), icon: 'morph' },
-     { id: 'summary', label: T('总结今天到打卡', 'Summarize today'), icon: 'summary' },
+     ...(summaryOn() ? [{ id: 'summary', label: T('总结今天到打卡', 'Summarize today'), icon: 'summary' }] : []),
      { id: 'sub:mood', label: T('今天心情 ▸', 'Mood ▸'), icon: 'mood' },
      { id: 'moved', label: T('我刚活动过', 'I just moved'), icon: 'moved' }],
   ];
@@ -1712,7 +1719,7 @@ window.petSnapshot = () => {
   const cur = meetings.find(m => m.start <= now && now < m.end), next = meetings.find(m => m.start > now);
   const ccOn = S.settings.ccAware !== 'off';
   return JSON.stringify({
-    skin: S.settings.skin, color: petColor(), lang: LANG, nick: nick(), petName: petName(), active: a.length, done: all - a.length, total: all,
+    skin: S.settings.skin, color: petColor(), summaryOn: summaryOn(), lang: LANG, nick: nick(), petName: petName(), active: a.length, done: all - a.length, total: all,
     overall: all ? Math.round(S.tasks.reduce((s, x) => s + (x.done ? 100 : x.progress), 0) / all) : 0,
     top: t ? { title: t.title, progress: t.progress, due: t.due ? fmtDue(t) : '' } : null,
     focusLeft: focusing() ? Math.ceil((S.focus.until - now) / 60e3) : 0,

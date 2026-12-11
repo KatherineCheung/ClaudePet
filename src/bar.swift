@@ -160,6 +160,9 @@ extension AppDelegate {
             case "toggle": toggleVisible()
             case "panel": openPanel()
             case "summary": summarizeFromMenu()
+            case "settings":
+                openPanel()
+                web.evaluateJavaScript("typeof showView === 'function' && showView('settings')")
             case "morph": switchSkin()
             case "folder": openDataFolder()
             case "quit": quit()

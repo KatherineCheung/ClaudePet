@@ -121,6 +121,7 @@ const PX = {
   stop:    ['........', '.######.', '.#oooo#.', '.#oooo#.', '.#oooo#.', '.#oooo#.', '.######.', '........'],
   mute:    ['o..##...', '.o####..', '.#o####.', '.##o###.', '.###o##.', '#####o##', '......o.', '...##..o'],
   bell:    ['...##...', '..####..', '.######.', '.######.', '.######.', '########', '........', '...oo...'],
+  gear: ['...##...', '.######.', '.##..##.', '##....##', '##....##', '.##..##.', '.######.', '...##...'],
   summary: ['########', '#......#', '#.....o#', '#....oo#', '#o..oo.#', '#oooo..#', '#.oo...#', '########'],
   morph:   ['...oo...', '.o.oo.o.', '..oooo..', 'oooooooo', 'oooooooo', '..oooo..', '.o.oo.o.', '...oo...'],
   folder:  ['........', '###.....', '########', '#......#', '#oooooo#', '#oooooo#', '########', '........'],
@@ -165,7 +166,7 @@ function line(d) {
   if (d.muted) return [T('安静模式 🔕', 'Quiet mode 🔕'), T('提醒先不响，截止提醒照常', 'Reminders paused, deadlines still on')];
   if (d.cc === 'working') return [T(`${hi}！我在看 Claude Code 干活`, `${hi}! Watching Claude Code work`), T('齿轮转起来了 ⚙', 'Gears are turning ⚙')];
   if (d.active) return [T(`${hi}！还有 ${d.active} 个任务`, `${hi}! ${d.active} task${d.active > 1 ? 's' : ''} left`), d.top ? T(`先搞定「${d.top.title}」？`, `Start with "${d.top.title}"?`) : ''];
-  if (d.total) return [T(`${d.nick ? d.nick + '，' : ''}今天的任务都清空啦 ✨`, `All tasks cleared${d.nick ? ', ' + d.nick : ''} ✨`), T('要不要去打卡总结一下', "Time to write up today's summary?")];
+  if (d.total) return [T(`${d.nick ? d.nick + '，' : ''}今天的任务都清空啦 ✨`, `All tasks cleared${d.nick ? ', ' + d.nick : ''} ✨`), (d.summaryOn ? T('要不要去打卡总结一下', "Time to write up today's summary?") : T('今天辛苦啦，歇一会儿吧', 'Nice work today, take a breather'))];
   return [`${hi} ✳︎`, T('今天还没有任务，去面板加一个？', 'No tasks yet. Add one in the panel?')];
 }
 
@@ -217,7 +218,7 @@ window.barLoad = (d, visible, tailX) => {
     tile('panel', 'panel', T('任务面板', 'Tasks'), n++),
     d.focusLeft ? tile('stopFocus', 'stop', T('结束专注', 'Stop focus'), n++, 'on') : tile('focus25', 'focus', T('专注 25′', 'Focus 25′'), n++),
     d.muted ? tile('unmute', 'bell', T('恢复提醒', 'Unmute'), n++, 'on') : tile('mute', 'mute', T('安静 1h', 'Quiet 1h'), n++),
-    tile('summary', 'summary', T('打卡总结', 'Summary'), n++),
+    d.summaryOn ? tile('summary', 'summary', T('打卡总结', 'Summary'), n++) : tile('settings', 'gear', T('设置', 'Settings'), n++),
     tile('morph', 'morph', T('变个形', 'Transform'), n++),
     tile('folder', 'folder', T('数据文件', 'Data'), n++),
     tile('quit', 'power', T('退出', 'Quit'), n++, 'danger'),
